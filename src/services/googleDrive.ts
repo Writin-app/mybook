@@ -114,6 +114,7 @@ export interface DriveFolder {
   id: string
   name: string
   mimeType: string
+  modifiedTime?: string
   trashed?: boolean
   explicitlyTrashed?: boolean
   webViewLink?: string
@@ -225,7 +226,7 @@ async function driveFetchAllFiles<T>(query: string, fields: string): Promise<T[]
 
 async function listChildFolders(parentId: string): Promise<DriveFolder[]> {
   const query = `'${parentId}' in parents and mimeType='${DRIVE_FOLDER_MIME}' and trashed=false`
-  return await driveFetchAllFiles<DriveFolder>(query, 'id,name,mimeType,trashed,webViewLink,appProperties')
+  return await driveFetchAllFiles<DriveFolder>(query, 'id,name,mimeType,trashed,webViewLink,appProperties,modifiedTime')
 }
 
 async function listChildFiles(parentId: string): Promise<DriveFile[]> {
@@ -356,7 +357,7 @@ export async function downloadDriveFileBlob(fileId: string): Promise<Blob> {
 
 export async function listVisibleFoldersByName(name: string, parentId?: string): Promise<DriveFolder[]> {
   const parentClause = parentId ? ` and '${parentId}' in parents` : ''
-  const result = await driveFetch(`/files?q=${encodeURIComponent(`mimeType='${DRIVE_FOLDER_MIME}' and name='${name.replace(/'/g, "\\'")}' and trashed=false and 'me' in owners${parentClause}`)}&fields=${encodeURIComponent('files(id,name,mimeType,trashed,webViewLink)')}&spaces=drive`)
+  const result = await driveFetch(`/files?q=${encodeURIComponent(`mimeType='${DRIVE_FOLDER_MIME}' and name='${name.replace(/'/g, "\\'")}' and trashed=false and 'me' in owners${parentClause}`)}&fields=${encodeURIComponent('files(id,name,mimeType,trashed,webViewLink,modifiedTime,appProperties)')}&spaces=drive`)
   if (!result.success) throw new Error(result.error)
   const data = await result.response.json() as { files?: DriveFolder[] }
   return data.files ?? []
@@ -367,7 +368,7 @@ export async function createVisibleFolder(name: string, appProperties?: Record<s
 }
 
 export async function createVisibleFolderInParent(name: string, parentId: string, appProperties?: Record<string, string>): Promise<DriveFolder> {
-  const result = await driveFetch('/files?fields=id,name,mimeType,trashed,webViewLink,appProperties', {
+  const result = await driveFetch('/files?fields=id,name,mimeType,trashed,webViewLink,appProperties,modifiedTime', {
     method: 'POST',
     body: JSON.stringify({
       name,
@@ -385,7 +386,7 @@ export async function ensureVisibleFolderInParent(name: string, parentId: string
   const existing = matches.find((folder) => folder.mimeType === DRIVE_FOLDER_MIME && !folder.trashed)
   if (existing) {
     if (appProperties && Object.keys(appProperties).length > 0) {
-      await updateDriveFolder(existing.id, { appProperties })
+      return await updateDriveFolder(existing.id, { appProperties })
     }
     return existing
   }
@@ -398,7 +399,7 @@ export async function updateDriveFolder(folderId: string, changes: { name?: stri
   const metadata: Record<string, unknown> = {}
   if (changes.name !== undefined) metadata.name = changes.name
   if (changes.appProperties !== undefined) metadata.appProperties = changes.appProperties
-  const params = new URLSearchParams({ fields: 'id,name,mimeType,webViewLink,appProperties' })
+  const params = new URLSearchParams({ fields: 'id,name,mimeType,webViewLink,appProperties,modifiedTime' })
   if (changes.parentId) {
     const moveParams = await parentMoveParams(folderId, changes.parentId, accessToken)
     moveParams.forEach((value, key) => params.set(key, value))
@@ -873,20 +874,23 @@ export async function backupDocumentToDrive(input: {
       }))
       const current = await db.files.get(file.id)
       const changedDuringUpload = !current || current.content !== content || current.name !== title || current.folderId !== (latest?.folderId ?? file.folderId) || current.isDeleted
+      const syncedAt = result.modifiedTime ?? latest?.lastSyncedAt ?? file.lastSyncedAt ?? new Date().toISOString()
       await db.files.update(file.id, changedDuringUpload ? {
         driveFileId: result.id,
         workspaceType: 'drive',
         mimeType: 'application/x-mybook-document',
         syncStatus: current?.syncStatus === 'failed' ? 'failed' : 'pending',
         baseContent: content,
-        lastSyncedAt: result.modifiedTime ?? latest?.lastSyncedAt ?? file.lastSyncedAt ?? new Date().toISOString(),
+        lastSyncedAt: syncedAt,
+        favoriteSyncedAt: syncedAt,
       } : {
         driveFileId: result.id,
         workspaceType: 'drive',
         mimeType: 'application/x-mybook-document',
         syncStatus: 'backed-up',
         baseContent: content,
-        lastSyncedAt: result.modifiedTime ?? latest?.lastSyncedAt ?? file.lastSyncedAt ?? new Date().toISOString(),
+        lastSyncedAt: syncedAt,
+        favoriteSyncedAt: syncedAt,
       })
       return { success: true, folderId: driveParentId, folderName: WRITIN_FOLDER_NAME, created: !(latest?.driveFileId ?? file.driveFileId), modifiedTime: result.modifiedTime }
     } catch (error) {
@@ -965,20 +969,23 @@ export async function backupSpreadsheetToDrive(input: {
       const uploadedContent = latest?.content ?? input.content
       const uploadedTitle = latest?.name ?? input.title
       const changedDuringUpload = !current || current.content !== uploadedContent || current.name !== uploadedTitle || current.folderId !== (latest?.folderId ?? file.folderId) || current.isDeleted
+      const syncedAt = result.modifiedTime ?? latest?.lastSyncedAt ?? file.lastSyncedAt ?? new Date().toISOString()
       await db.files.update(file.id, changedDuringUpload
         ? {
             driveFileId: result.id,
             workspaceType: 'drive',
             syncStatus: current?.syncStatus === 'failed' ? 'failed' : 'pending',
             baseContent: uploadedContent,
-            lastSyncedAt: result.modifiedTime ?? latest?.lastSyncedAt ?? file.lastSyncedAt ?? new Date().toISOString(),
+            lastSyncedAt: syncedAt,
+            favoriteSyncedAt: syncedAt,
           }
         : {
             driveFileId: result.id,
             workspaceType: 'drive',
             syncStatus: 'backed-up',
             baseContent: uploadedContent,
-            lastSyncedAt: result.modifiedTime ?? latest?.lastSyncedAt ?? file.lastSyncedAt ?? new Date().toISOString(),
+            lastSyncedAt: syncedAt,
+            favoriteSyncedAt: syncedAt,
           })
       return { success: true, folderId: driveParentId, folderName: WRITIN_FOLDER_NAME, created: !(latest?.driveFileId ?? file.driveFileId), modifiedTime: result.modifiedTime }
     } catch (error) {
@@ -1035,7 +1042,7 @@ export async function copyDriveFileLink(fileId: string): Promise<{ success: bool
   }
 }
 
-export async function backfillLocalFoldersToDrive(folders: Array<{ id: string; name: string; parentId: string | null; driveFolderId: string | null; isDeleted?: boolean }>): Promise<DriveSyncResult[]> {
+export async function backfillLocalFoldersToDrive(folders: Array<{ id: string; name: string; parentId: string | null; driveFolderId: string | null; isDeleted?: boolean; isFavorite?: boolean }>): Promise<DriveSyncResult[]> {
   const localFolders = folders.filter((folder) => !folder.isDeleted)
   const results: DriveSyncResult[] = []
   const pending = new Map(localFolders.map((folder) => [folder.id, folder]))
@@ -1055,9 +1062,14 @@ export async function backfillLocalFoldersToDrive(folders: Array<{ id: string; n
       try {
         const driveFolder = folder.driveFolderId
           ? { id: folder.driveFolderId }
-          : await ensureVisibleFolderInParent(folder.name, parentDriveId, { isFavorite: (folder as { isFavorite?: boolean }).isFavorite ? 'true' : 'false' })
+          : await ensureVisibleFolderInParent(folder.name, parentDriveId, { isFavorite: folder.isFavorite ? 'true' : 'false' })
         resolved.set(id, driveFolder.id)
-        await db.folders.update(id, { driveFolderId: driveFolder.id, workspaceType: 'drive', updatedAt: new Date().toISOString() })
+        await db.folders.update(id, {
+          driveFolderId: driveFolder.id,
+          workspaceType: 'drive',
+          updatedAt: new Date().toISOString(),
+          ...('modifiedTime' in driveFolder && driveFolder.modifiedTime ? { favoriteSyncedAt: driveFolder.modifiedTime } : {}),
+        })
         results.push({ success: true, driveFolderId: driveFolder.id, created: !folder.driveFolderId })
         pending.delete(id)
         progressed = true
@@ -1122,22 +1134,44 @@ export async function importDriveFoldersToLocal(
         if (localMatch) {
           matchedLocalId = localMatch.id
           const hasLocalIntent = unresolvedSync.has('folder', localMatch.id)
+          const remoteFavoriteIsNewer = !localMatch.favoriteSyncedAt || (
+            driveFolder.modifiedTime !== undefined &&
+            driveModifiedAfterLastSync(driveFolder.modifiedTime, localMatch.favoriteSyncedAt)
+          )
+          const nextFavorite = !hasLocalIntent && remoteFavoriteIsNewer ? isFavorite : localMatch.isFavorite
           if (hasLocalIntent) {
             if (localMatch.driveFolderId !== driveFolder.id || localMatch.workspaceType !== 'drive') {
               await db.folders.update(localMatch.id, { driveFolderId: driveFolder.id, workspaceType: 'drive' })
               localMatch.driveFolderId = driveFolder.id
               localMatch.workspaceType = 'drive'
             }
-          } else if (localMatch.name !== driveFolder.name || localMatch.parentId !== parentLocalId || localMatch.driveFolderId !== driveFolder.id || localMatch.isDeleted || Boolean(localMatch.isFavorite) !== isFavorite) {
+          } else if (localMatch.name !== driveFolder.name || localMatch.parentId !== parentLocalId || localMatch.driveFolderId !== driveFolder.id || localMatch.isDeleted || Boolean(localMatch.isFavorite) !== Boolean(nextFavorite) || (driveFolder.modifiedTime !== undefined && remoteFavoriteIsNewer && localMatch.favoriteSyncedAt !== driveFolder.modifiedTime)) {
             const updatedAt = new Date().toISOString()
-            await db.folders.update(localMatch.id, {
-              name: driveFolder.name,
-              parentId: parentLocalId,
-              driveFolderId: driveFolder.id,
-              workspaceType: 'drive',
-              updatedAt,
-              isDeleted: false,
-              isFavorite,
+            let appliedFavorite = localMatch.isFavorite
+            let appliedFavoriteSyncedAt = localMatch.favoriteSyncedAt
+            await db.transaction('rw', db.folders, db.syncQueue, async () => {
+              const current = (await db.folders.get(localMatch.id)) ?? localMatch
+              const currentIntent = await db.syncQueue
+                .filter((item) => item.entityType === 'folder' && item.entityId === localMatch.id && isUnresolvedSyncItem(item))
+                .first()
+              const currentRemoteFavoriteIsNewer = !current.favoriteSyncedAt || (
+                driveFolder.modifiedTime !== undefined &&
+                driveModifiedAfterLastSync(driveFolder.modifiedTime, current.favoriteSyncedAt)
+              )
+              appliedFavorite = currentIntent || !currentRemoteFavoriteIsNewer ? current.isFavorite : isFavorite
+              appliedFavoriteSyncedAt = !currentIntent && currentRemoteFavoriteIsNewer && driveFolder.modifiedTime
+                ? driveFolder.modifiedTime
+                : current.favoriteSyncedAt
+              await db.folders.update(localMatch.id, {
+                name: driveFolder.name,
+                parentId: parentLocalId,
+                driveFolderId: driveFolder.id,
+                workspaceType: 'drive',
+                updatedAt,
+                isDeleted: false,
+                isFavorite: appliedFavorite,
+                favoriteSyncedAt: appliedFavoriteSyncedAt,
+              })
             })
             localMatch.name = driveFolder.name
             localMatch.parentId = parentLocalId
@@ -1145,7 +1179,8 @@ export async function importDriveFoldersToLocal(
             localMatch.workspaceType = 'drive'
             localMatch.updatedAt = updatedAt
             localMatch.isDeleted = false
-            localMatch.isFavorite = isFavorite
+            localMatch.isFavorite = appliedFavorite
+            localMatch.favoriteSyncedAt = appliedFavoriteSyncedAt
           }
           byDriveId.set(driveFolder.id, localMatch)
           byNameAndParent.set(`${parentLocalId ?? 'root'}:${driveFolder.name.toLowerCase()}`, localMatch)
@@ -1163,6 +1198,7 @@ export async function importDriveFoldersToLocal(
             updatedAt: now,
             isDeleted: false,
             isFavorite,
+            ...(driveFolder.modifiedTime ? { favoriteSyncedAt: driveFolder.modifiedTime } : {}),
           }
           await db.folders.add(newFolder)
           byDriveId.set(driveFolder.id, newFolder)
@@ -1699,6 +1735,8 @@ export async function importDriveFilesToLocal(
         const mimeType = driveFile.mimeType || existing.mimeType
         const driveIsNewer = shouldReadContent && isRemoteNewer
         const nextContent = !hasLocalIntent && driveIsNewer && content && content !== existing.content ? content : existing.content
+        const remoteFavoriteIsNewer = driveModifiedAfterLastSync(driveModifiedTime, existing.favoriteSyncedAt ?? existing.lastSyncedAt)
+        const nextFavorite = !hasLocalIntent && remoteFavoriteIsNewer ? isFavorite : existing.isFavorite
         if (nextContent !== existing.content) await saveVersionBeforeDriveUpdate(existing.id, driveModifiedTime)
         const finalFolderId = effectiveFolderId ?? (parentDriveId === bootstrap.folderId ? null : existing.folderId)
         const userVisibleChanged =
@@ -1707,7 +1745,7 @@ export async function importDriveFilesToLocal(
           type !== existing.type ||
           nextContent !== existing.content ||
           existing.isDeleted ||
-          Boolean(existing.isFavorite) !== isFavorite
+          Boolean(existing.isFavorite) !== Boolean(nextFavorite)
         const nextFileChanges: Partial<MyBookFile> = hasLocalIntent ? {
           driveFileId: driveFile.id,
           workspaceType: 'drive' as const,
@@ -1727,11 +1765,29 @@ export async function importDriveFilesToLocal(
           syncStatus: 'backed-up' as const,
           syncError: null,
           isDeleted: false,
-          isFavorite,
+          isFavorite: nextFavorite,
+          ...(remoteFavoriteIsNewer && !hasLocalIntent ? { favoriteSyncedAt: driveModifiedTime } : {}),
         }
         if (!hasLocalIntent && writingLanguage !== undefined) nextFileChanges.writingLanguage = writingLanguage
         if (hasLocalIntent || userVisibleChanged || existing.driveFileId !== driveFile.id || existing.workspaceType !== 'drive' || !existing.lastSyncedAt || new Date(driveModifiedTime).getTime() > new Date(existing.lastSyncedAt).getTime() || existing.syncStatus !== 'backed-up' || existing.syncError) {
-          await db.files.update(existing.id, nextFileChanges)
+          await db.transaction('rw', db.files, db.syncQueue, async () => {
+            const current = (await db.files.get(existing.id)) ?? existing
+            const currentIntent = await db.syncQueue
+              .filter((item) => item.entityType === 'file' && item.entityId === existing.id && isUnresolvedSyncItem(item))
+              .first()
+            const currentRemoteFavoriteIsNewer = driveModifiedAfterLastSync(
+              driveModifiedTime,
+              current.favoriteSyncedAt ?? current.lastSyncedAt,
+            )
+            if (hasLocalIntent || currentIntent || !currentRemoteFavoriteIsNewer) {
+              nextFileChanges.isFavorite = current.isFavorite
+              delete nextFileChanges.favoriteSyncedAt
+            } else {
+              nextFileChanges.isFavorite = isFavorite
+              nextFileChanges.favoriteSyncedAt = driveModifiedTime
+            }
+            await db.files.update(existing.id, nextFileChanges)
+          })
         }
         const updatedFile = { ...existing, ...nextFileChanges }
         byDriveId.set(driveFile.id, updatedFile)
@@ -1750,6 +1806,7 @@ export async function importDriveFilesToLocal(
           createdAt: driveFile.createdTime ?? now,
           updatedAt: driveModifiedTime,
           lastSyncedAt: driveModifiedTime,
+          favoriteSyncedAt: driveModifiedTime,
           syncStatus: 'backed-up' as const,
           isDeleted: false,
           isFavorite,
@@ -1796,6 +1853,7 @@ export async function importDriveFilesToLocal(
           updatedAt: now,
           isDeleted: false,
           isFavorite: driveFolder.appProperties?.isFavorite === 'true',
+          ...(driveFolder.modifiedTime ? { favoriteSyncedAt: driveFolder.modifiedTime } : {}),
         }
         await db.folders.add(newFolder)
         folderByDriveId.set(driveFolder.id, newFolder)

@@ -744,6 +744,72 @@ describe('googleDrive helpers', () => {
     }))
   })
 
+  it('does not replace a recently synced local favorite with stale Drive metadata', async () => {
+    const syncedAt = '2026-10-30T12:00:00.000Z'
+    mockedSettings.get.mockResolvedValue({ key: 'google-drive.mybook-folder-id', value: 'mybook-root', updatedAt: syncedAt })
+    mockedFolders.toArray.mockResolvedValue([])
+    mockedFiles.toArray.mockResolvedValue([{
+      id: 'favorite-file',
+      driveFileId: 'drive-file',
+      workspaceType: 'drive',
+      name: 'Favorite Note',
+      type: 'document',
+      folderId: null,
+      content: '{"type":"doc","content":[{"type":"paragraph"}]}',
+      mimeType: 'text/markdown',
+      createdAt: syncedAt,
+      updatedAt: syncedAt,
+      lastSyncedAt: syncedAt,
+      favoriteSyncedAt: syncedAt,
+      syncStatus: 'backed-up',
+      isDeleted: false,
+      isFavorite: true,
+    }])
+    mockUnresolvedSyncQueue([])
+    stubDriveFetch(vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [{ id: 'drive-file', name: 'Favorite Note.mybook.md', mimeType: 'text/markdown', modifiedTime: '2026-10-29T12:00:00.000Z', appProperties: { isFavorite: 'false' } }] }) })
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [] }) }))
+
+    await importDriveFilesToLocal()
+
+    expect(mockedFiles.update).not.toHaveBeenCalledWith('favorite-file', expect.objectContaining({ isFavorite: false }))
+  })
+
+  it('accepts a newer remote favorite change and records its revision', async () => {
+    const favoriteSyncedAt = '2026-10-29T12:00:00.000Z'
+    const remoteModifiedTime = '2026-10-30T12:00:00.000Z'
+    mockedSettings.get.mockResolvedValue({ key: 'google-drive.mybook-folder-id', value: 'mybook-root', updatedAt: remoteModifiedTime })
+    mockedFolders.toArray.mockResolvedValue([])
+    mockedFiles.toArray.mockResolvedValue([{
+      id: 'favorite-file',
+      driveFileId: 'drive-file',
+      workspaceType: 'drive',
+      name: 'Favorite Note',
+      type: 'document',
+      folderId: null,
+      content: '{"type":"doc","content":[{"type":"paragraph"}]}',
+      mimeType: 'text/markdown',
+      createdAt: favoriteSyncedAt,
+      updatedAt: remoteModifiedTime,
+      lastSyncedAt: remoteModifiedTime,
+      favoriteSyncedAt,
+      syncStatus: 'backed-up',
+      isDeleted: false,
+      isFavorite: false,
+    }])
+    mockUnresolvedSyncQueue([])
+    stubDriveFetch(vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [{ id: 'drive-file', name: 'Favorite Note.mybook.md', mimeType: 'text/markdown', modifiedTime: remoteModifiedTime, appProperties: { isFavorite: 'true' } }] }) })
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [] }) }))
+
+    await importDriveFilesToLocal()
+
+    expect(mockedFiles.update).toHaveBeenCalledWith('favorite-file', expect.objectContaining({
+      isFavorite: true,
+      favoriteSyncedAt: remoteModifiedTime,
+    }))
+  })
+
   it('keeps pending local folder move and rename when Drive folder import is stale', async () => {
     mockedSettings.get.mockResolvedValue({ key: 'google-drive.mybook-folder-id', value: 'mybook-root', updatedAt: '2026-07-24T00:00:00.000Z' })
     mockedFolders.toArray.mockResolvedValue([{
@@ -833,6 +899,60 @@ describe('googleDrive helpers', () => {
       name: 'FavFolder',
       driveFolderId: 'drive-folder-fav',
       isFavorite: true,
+    }))
+  })
+
+  it('does not replace a recently synced folder favorite with stale Drive metadata', async () => {
+    const syncedAt = '2026-10-30T12:00:00.000Z'
+    mockedSettings.get.mockResolvedValue({ key: 'google-drive.mybook-folder-id', value: 'mybook-root', updatedAt: syncedAt })
+    mockedFolders.toArray.mockResolvedValue([{
+      id: 'favorite-folder',
+      driveFolderId: 'drive-folder',
+      workspaceType: 'drive',
+      name: 'Projects',
+      parentId: null,
+      createdAt: syncedAt,
+      updatedAt: syncedAt,
+      isDeleted: false,
+      isFavorite: true,
+      favoriteSyncedAt: syncedAt,
+    }])
+    mockUnresolvedSyncQueue([])
+    stubDriveFetch(vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [{ id: 'drive-folder', name: 'Projects', mimeType: 'application/vnd.google-apps.folder', modifiedTime: '2026-10-29T12:00:00.000Z', appProperties: { isFavorite: 'false' } }] }) })
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [] }) }))
+
+    await importDriveFoldersToLocal()
+
+    expect(mockedFolders.update).not.toHaveBeenCalledWith('favorite-folder', expect.objectContaining({ isFavorite: false }))
+  })
+
+  it('accepts a newer remote folder favorite change and records its revision', async () => {
+    const favoriteSyncedAt = '2026-10-29T12:00:00.000Z'
+    const remoteModifiedTime = '2026-10-30T12:00:00.000Z'
+    mockedSettings.get.mockResolvedValue({ key: 'google-drive.mybook-folder-id', value: 'mybook-root', updatedAt: remoteModifiedTime })
+    mockedFolders.toArray.mockResolvedValue([{
+      id: 'favorite-folder',
+      driveFolderId: 'drive-folder',
+      workspaceType: 'drive',
+      name: 'Projects',
+      parentId: null,
+      createdAt: favoriteSyncedAt,
+      updatedAt: favoriteSyncedAt,
+      isDeleted: false,
+      isFavorite: false,
+      favoriteSyncedAt,
+    }])
+    mockUnresolvedSyncQueue([])
+    stubDriveFetch(vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [{ id: 'drive-folder', name: 'Projects', mimeType: 'application/vnd.google-apps.folder', modifiedTime: remoteModifiedTime, appProperties: { isFavorite: 'true' } }] }) })
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [] }) }))
+
+    await importDriveFoldersToLocal()
+
+    expect(mockedFolders.update).toHaveBeenCalledWith('favorite-folder', expect.objectContaining({
+      isFavorite: true,
+      favoriteSyncedAt: remoteModifiedTime,
     }))
   })
 
