@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { db } from './db'
 import { clearAccountDriveCache, fileRepository, folderRepository, nextFileName, onClearAccountDriveCache, processPendingDriveFolderSync, processPendingDriveSync, queueLocalItemsForDriveBackup, uniqueFileName } from './repositories'
-import { backupDocumentToDrive, backupSpreadsheetToDrive, ensureMyBookDriveFolder, ensureVisibleFolderInParent, permanentlyDeleteDriveFile, restoreDriveFolder, trashDriveFolder, updateDriveFile } from '../services/googleDrive'
+import { backupDocumentToDrive, backupSpreadsheetToDrive, ensureMyBookDriveFolder, ensureVisibleFolderInParent, permanentlyDeleteDriveFile, restoreDriveFolder, trashDriveFolder, updateDriveFile, updateDriveFolder } from '../services/googleDrive'
 import { keepLocalVersion, recordRemoteConflict } from '../services/syncConflicts'
 import { useWorkspaceStore } from '../stores/useWorkspaceStore'
 
@@ -646,6 +646,36 @@ describe('IndexedDB repositories', () => {
     })
     expect(await db.files.get(file.id)).toMatchObject({ writingLanguage: 'hi-IN', lastSyncedAt: '2026-10-30T12:00:00.000Z' })
     expect(await db.syncQueue.toArray()).toMatchObject([{ operation: 'metadata-update', status: 'completed' }])
+  })
+
+  it('syncs Drive favorites as metadata-only updates for files and folders', async () => {
+    useWorkspaceStore.setState({ mode: 'drive' })
+    vi.stubGlobal('navigator', { onLine: false })
+    const file = (await fileRepository.create('spreadsheet')).data!
+    const folder = (await folderRepository.create('Projects')).data!
+    await db.syncQueue.clear()
+    await db.files.update(file.id, { driveFileId: 'drive-sheet' })
+    await db.folders.update(folder.id, { driveFolderId: 'drive-folder' })
+
+    await fileRepository.setFavorite(file.id, true)
+    await folderRepository.setFavorite(folder.id, true)
+
+    expect(await db.files.get(file.id)).toMatchObject({ isFavorite: true, content: file.content })
+    expect(await db.folders.get(folder.id)).toMatchObject({ isFavorite: true })
+    expect(await db.syncQueue.toArray()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ entityId: file.id, entityType: 'file', operation: 'metadata-update', status: 'pending' }),
+      expect.objectContaining({ entityId: folder.id, entityType: 'folder', operation: 'metadata-update', status: 'pending' }),
+    ]))
+
+    vi.mocked(updateDriveFolder).mockResolvedValue({ id: 'drive-folder', name: 'Projects', mimeType: 'application/vnd.google-apps.folder', modifiedTime: '2026-10-30T12:00:00.000Z' })
+    vi.stubGlobal('navigator', { onLine: true })
+    await processPendingDriveSync()
+
+    expect(updateDriveFile).toHaveBeenCalledWith('drive-sheet', { appProperties: { isFavorite: 'true' } })
+    expect(updateDriveFolder).toHaveBeenCalledWith('drive-folder', { appProperties: { isFavorite: 'true' } })
+    expect(await db.files.get(file.id)).toMatchObject({ favoriteSyncedAt: '2026-10-30T12:00:00.000Z' })
+    expect(await db.folders.get(folder.id)).toMatchObject({ favoriteSyncedAt: '2026-10-30T12:00:00.000Z' })
+    expect(backupSpreadsheetToDrive).not.toHaveBeenCalled()
   })
 
   it('retries a failed metadata patch without clearing a document conflict', async () => {

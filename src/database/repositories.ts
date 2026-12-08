@@ -30,80 +30,124 @@ export function appFileName(name: string, type: FileType) {
 }
 
 async function queueFolderSync(folderId: string, operation: SyncOperation, errorMessage: string | null = null) {
-  await db.transaction('rw', db.syncQueue, async () => {
-    const existing = await db.syncQueue.filter((item) => item.entityType === 'folder' && item.entityId === folderId && item.status !== 'completed').first()
-    const now = new Date().toISOString()
-    if (existing) {
-      const nextOperation = operation === 'permanent-delete'
+  await db.transaction('rw', db.syncQueue, () => queueFolderSyncInTransaction(folderId, operation, errorMessage))
+}
+
+async function queueFolderSyncInTransaction(folderId: string, operation: SyncOperation, errorMessage: string | null = null) {
+  const existing = await db.syncQueue.filter((item) => item.entityType === 'folder' && item.entityId === folderId && item.status !== 'completed').first()
+  const now = new Date().toISOString()
+  if (existing) {
+    const nextOperation = operation === 'permanent-delete'
+      ? 'permanent-delete'
+      : existing.operation === 'permanent-delete'
         ? 'permanent-delete'
-        : existing.operation === 'permanent-delete'
-          ? 'permanent-delete'
-          : existing.operation === 'create' && operation === 'update'
-            ? 'create'
-            : operation
-      await db.syncQueue.update(existing.id, { operation: nextOperation, status: 'pending', retryCount: existing.retryCount, errorMessage, updatedAt: now })
-      return
-    }
-    await db.syncQueue.add({ id: crypto.randomUUID(), entityId: folderId, entityType: 'folder', operation, status: 'pending', retryCount: 0, createdAt: now, updatedAt: now, errorMessage })
-  })
+        : existing.operation === 'create' && operation === 'update'
+          ? 'create'
+          : operation
+    await db.syncQueue.update(existing.id, { operation: nextOperation, status: 'pending', retryCount: existing.retryCount, errorMessage, updatedAt: now })
+    return
+  }
+  await db.syncQueue.add({ id: crypto.randomUUID(), entityId: folderId, entityType: 'folder', operation, status: 'pending', retryCount: 0, createdAt: now, updatedAt: now, errorMessage })
 }
 
 async function queueFileSync(fileId: string, operation: SyncOperation, errorMessage: string | null = null) {
-  await db.transaction('rw', db.syncQueue, async () => {
-    const existing = await db.syncQueue.filter((item) => item.entityType === 'file' && item.entityId === fileId && item.status !== 'completed').first()
-    const now = new Date().toISOString()
-    if (existing) {
-      const nextOperation = operation === 'permanent-delete'
+  await db.transaction('rw', db.syncQueue, () => queueFileSyncInTransaction(fileId, operation, errorMessage))
+}
+
+async function queueFileSyncInTransaction(fileId: string, operation: SyncOperation, errorMessage: string | null = null) {
+  const existing = await db.syncQueue.filter((item) => item.entityType === 'file' && item.entityId === fileId && item.status !== 'completed').first()
+  const now = new Date().toISOString()
+  if (existing) {
+    const nextOperation = operation === 'permanent-delete'
+      ? 'permanent-delete'
+      : existing.operation === 'permanent-delete'
         ? 'permanent-delete'
-        : existing.operation === 'permanent-delete'
-          ? 'permanent-delete'
-          : existing.operation === 'create' && operation === 'update'
-            ? 'create'
-            : operation
-      await db.syncQueue.update(existing.id, { operation: nextOperation, status: 'pending', errorMessage, updatedAt: now })
-      return
-    }
-    await db.syncQueue.add({ id: crypto.randomUUID(), entityId: fileId, entityType: 'file', operation, status: 'pending', retryCount: 0, createdAt: now, updatedAt: now, errorMessage })
-  })
+        : existing.operation === 'create' && operation === 'update'
+          ? 'create'
+          : operation
+    await db.syncQueue.update(existing.id, { operation: nextOperation, status: 'pending', errorMessage, updatedAt: now })
+    return
+  }
+  await db.syncQueue.add({ id: crypto.randomUUID(), entityId: fileId, entityType: 'file', operation, status: 'pending', retryCount: 0, createdAt: now, updatedAt: now, errorMessage })
 }
 
 async function queueFileMetadataSync(fileId: string) {
-  await db.transaction('rw', db.syncQueue, async () => {
-    const items = await db.syncQueue
-      .filter((item) => item.entityType === 'file' && item.entityId === fileId && item.status !== 'completed')
-      .toArray()
-    const contentSync = items.find((item) => item.operation === 'create' || item.operation === 'update')
-    if (contentSync) {
-      // An existing content backup includes current file metadata. If it is
-      // already running, ask the queue processor to run it once more afterward.
-      if (contentSync.status === 'processing') {
-        await db.syncQueue.update(contentSync.id, { status: 'pending', updatedAt: new Date().toISOString() })
-      }
-      return
-    }
+  await db.transaction('rw', db.syncQueue, () => queueFileMetadataSyncInTransaction(fileId))
+}
 
-    const metadataSync = items.find((item) => item.operation === 'metadata-update')
-    if (metadataSync) {
-      await db.syncQueue.update(metadataSync.id, {
-        status: 'pending',
-        errorMessage: null,
-        updatedAt: new Date().toISOString(),
-      })
-      return
-    }
-
-    const now = new Date().toISOString()
-    await db.syncQueue.add({
-      id: crypto.randomUUID(),
-      entityId: fileId,
-      entityType: 'file',
-      operation: 'metadata-update',
+async function queueFileMetadataSyncInTransaction(fileId: string) {
+  const items = await db.syncQueue
+    .filter((item) => item.entityType === 'file' && item.entityId === fileId && item.status !== 'completed')
+    .toArray()
+  const contentSync = items.find((item) => item.operation === 'create' || item.operation === 'update')
+  if (contentSync) {
+    await db.syncQueue.update(contentSync.id, {
       status: 'pending',
-      retryCount: 0,
-      createdAt: now,
-      updatedAt: now,
       errorMessage: null,
+      updatedAt: new Date().toISOString(),
     })
+    return
+  }
+
+  const metadataSync = items.find((item) => item.operation === 'metadata-update')
+  if (metadataSync) {
+    await db.syncQueue.update(metadataSync.id, {
+      status: 'pending',
+      errorMessage: null,
+      updatedAt: new Date().toISOString(),
+    })
+    return
+  }
+
+  const now = new Date().toISOString()
+  await db.syncQueue.add({
+    id: crypto.randomUUID(),
+    entityId: fileId,
+    entityType: 'file',
+    operation: 'metadata-update',
+    status: 'pending',
+    retryCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    errorMessage: null,
+  })
+}
+
+async function queueFolderMetadataSyncInTransaction(folderId: string) {
+  const items = await db.syncQueue
+    .filter((item) => item.entityType === 'folder' && item.entityId === folderId && item.status !== 'completed')
+    .toArray()
+  const structuralSync = items.find((item) => item.operation !== 'metadata-update')
+  if (structuralSync) {
+    await db.syncQueue.update(structuralSync.id, {
+      status: 'pending',
+      errorMessage: null,
+      updatedAt: new Date().toISOString(),
+    })
+    return
+  }
+
+  const metadataSync = items.find((item) => item.operation === 'metadata-update')
+  if (metadataSync) {
+    await db.syncQueue.update(metadataSync.id, {
+      status: 'pending',
+      errorMessage: null,
+      updatedAt: new Date().toISOString(),
+    })
+    return
+  }
+
+  const now = new Date().toISOString()
+  await db.syncQueue.add({
+    id: crypto.randomUUID(),
+    entityId: folderId,
+    entityType: 'folder',
+    operation: 'metadata-update',
+    status: 'pending',
+    retryCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    errorMessage: null,
   })
 }
 
@@ -300,11 +344,11 @@ async function syncFileItem(item: SyncQueueItem): Promise<SyncFileOutcome> {
     return 'completed'
   }
   if (item.operation === 'metadata-update') {
-    if (!file.driveFileId || file.type !== 'document') return 'skipped'
+    if (!file.driveFileId) return 'skipped'
     const result = await updateDriveFile(file.driveFileId, {
       appProperties: {
         isFavorite: file.isFavorite ? 'true' : 'false',
-        writingLanguage: file.writingLanguage ?? 'automatic',
+        ...(file.type === 'document' ? { writingLanguage: file.writingLanguage ?? 'automatic' } : {}),
       },
     })
     const pendingContentSync = await db.syncQueue
@@ -313,6 +357,7 @@ async function syncFileItem(item: SyncQueueItem): Promise<SyncFileOutcome> {
     const hasPendingContentSync = pendingContentSync.some((queueItem) => queueItem.operation === 'create' || queueItem.operation === 'update')
     await db.files.update(file.id, {
       ...(result.modifiedTime ? { lastSyncedAt: result.modifiedTime } : {}),
+      ...(result.modifiedTime ? { favoriteSyncedAt: result.modifiedTime } : {}),
       syncError: null,
       ...(file.syncStatus === 'failed' && !hasPendingContentSync ? { syncStatus: 'backed-up' } : {}),
     })
@@ -432,11 +477,21 @@ async function processPendingDriveSyncOnce() {
           await ensureLocalFolderOnDrive(folder.id)
         } else if (folder.driveFolderId) {
           const driveParentId = await ensureLocalFolderOnDrive(folder.parentId)
-          await updateDriveFolder(folder.driveFolderId, {
+          const result = await updateDriveFolder(folder.driveFolderId, {
             name: folder.name,
             parentId: driveParentId,
             appProperties: { isFavorite: folder.isFavorite ? 'true' : 'false' },
           })
+          if (result.modifiedTime) {
+            await db.folders.update(folder.id, { favoriteSyncedAt: result.modifiedTime })
+          }
+        }
+      } else if (item.operation === 'metadata-update' && folder.driveFolderId) {
+        const result = await updateDriveFolder(folder.driveFolderId, {
+          appProperties: { isFavorite: folder.isFavorite ? 'true' : 'false' },
+        })
+        if (result.modifiedTime) {
+          await db.folders.update(folder.id, { favoriteSyncedAt: result.modifiedTime })
         }
       } else if (folder.driveFolderId && item.operation === 'delete') await trashDriveFolder(folder.driveFolderId)
       else if (folder.driveFolderId && item.operation === 'restore') await restoreDriveFolder(folder.driveFolderId)
@@ -729,11 +784,21 @@ export const fileRepository = {
   },
   async setFavorite(id: string, isFavorite: boolean): Promise<RepositoryResult> {
     try {
-      const file = await db.files.get(id)
+      let file: MyBookFile | undefined
+      let changed = false
+      await db.transaction('rw', db.files, db.syncQueue, async () => {
+        file = await db.files.get(id)
+        if (!file || !fileBelongsToActiveWorkspace(file) || Boolean(file.isFavorite) === isFavorite) return
+        await db.files.update(id, { isFavorite })
+        changed = true
+        if (shouldSyncWithDrive()) {
+          if (file.driveFileId) await queueFileMetadataSyncInTransaction(id)
+          else await queueFileSyncInTransaction(id, 'update')
+        }
+      })
       if (!file) return { success: false, error: 'File could not be found.' }
       if (!fileBelongsToActiveWorkspace(file)) return { success: false, error: 'File could not be found in this workspace.' }
-      await db.files.update(id, { isFavorite })
-      await maybeQueueFileSync(id, 'update')
+      if (!changed) return { success: true }
       processPendingDriveSyncInBackground()
       return { success: true }
     } catch (error) {
@@ -946,10 +1011,20 @@ export const folderRepository = {
   },
   async setFavorite(id: string, isFavorite: boolean): Promise<RepositoryResult> {
     try {
-      const folder = await db.folders.get(id)
+      let folder: MyBookFolder | undefined
+      let changed = false
+      await db.transaction('rw', db.folders, db.syncQueue, async () => {
+        folder = await db.folders.get(id)
+        if (!folder || !folderBelongsToActiveWorkspace(folder) || Boolean(folder.isFavorite) === isFavorite) return
+        await db.folders.update(id, { isFavorite })
+        changed = true
+        if (shouldSyncWithDrive()) {
+          if (folder.driveFolderId) await queueFolderMetadataSyncInTransaction(id)
+          else await queueFolderSyncInTransaction(id, 'update')
+        }
+      })
       if (!folder || !folderBelongsToActiveWorkspace(folder)) return { success: false, error: 'Folder could not be found.' }
-      await db.folders.update(id, { isFavorite })
-      await maybeQueueFolderSync(id, 'update')
+      if (!changed) return { success: true }
       processPendingDriveSyncInBackground()
       return { success: true }
     } catch (error) {

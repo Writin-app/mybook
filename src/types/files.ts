@@ -19,6 +19,7 @@ export interface MyBookFile {
   lastSyncedAt: string | null
   /** Last content known to match the remote copy; the common ancestor for reconciling local and remote edits. */
   baseContent?: string | null
+  favoriteSyncedAt?: string | null
   /** Set when a remote update could not be applied without discarding local edits. */
   syncConflict?: SyncConflict | null
   syncError?: string | null
@@ -62,6 +63,7 @@ export interface MyBookFolder {
   updatedAt: string
   isDeleted: boolean
   isFavorite?: boolean
+  favoriteSyncedAt?: string | null
 }
 
 export type SyncEntityType = 'file' | 'folder'
