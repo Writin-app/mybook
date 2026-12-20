@@ -39,8 +39,8 @@ function colorValue(value) {
 
 function scalarValue(path, value) {
   const name = path.map(kebab).join('-')
-  if (path.includes('font-family') && value === 'Figtree') {
-    return '"Figtree Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+  if (path.includes('font-family')) {
+    return 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol"'
   }
   if (typeof value !== 'number') return String(value)
   if (path.includes('opacity')) return `${value / 100}`

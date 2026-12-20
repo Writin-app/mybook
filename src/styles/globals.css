@@ -18,6 +18,26 @@
   --radius-control: var(--token-dimension-radius-10);
   --radius-surface: var(--token-dimension-radius-12);
   --radius-dialog: var(--token-dimension-radius-16);
+  --text-display: 30px;
+  --text-display--line-height: 38px;
+  --text-h1: 28px;
+  --text-h1--line-height: 36px;
+  --text-h2: 24px;
+  --text-h2--line-height: 32px;
+  --text-h3: 20px;
+  --text-h3--line-height: 28px;
+  --text-h4: 18px;
+  --text-h4--line-height: 26px;
+  --text-h5: 16px;
+  --text-h5--line-height: 24px;
+  --text-h6: 14px;
+  --text-h6--line-height: 20px;
+  --text-body-large: 16px;
+  --text-body-large--line-height: 26px;
+  --text-body: 14px;
+  --text-body--line-height: 22px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
 }
 
 :root {
