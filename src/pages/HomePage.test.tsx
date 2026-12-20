@@ -248,10 +248,9 @@ describe('HomePage folder creation', () => {
       },
     ]
 
-    render(<MemoryRouter><HomePage /></MemoryRouter>)
+    render(<MemoryRouter><HomePage initialTab="favorites" /></MemoryRouter>)
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Favorites' }))
-
+    expect(screen.getByRole('heading', { name: 'Favorites' })).toBeInTheDocument()
     expect(screen.getByText('Favorite Folder')).toBeInTheDocument()
     expect(screen.getByText('Favorite Notes')).toBeInTheDocument()
     expect(screen.queryByText('Normal Notes')).not.toBeInTheDocument()
@@ -285,14 +284,47 @@ describe('HomePage folder creation', () => {
       isFavorite: true,
     }]
 
-    render(<MemoryRouter><HomePage /></MemoryRouter>)
+    const { rerender } = render(<MemoryRouter><HomePage /></MemoryRouter>)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add to favorites file Notes' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Favorites' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Remove from favorites folder Projects' }))
+    const [noteFavButton] = screen.getAllByRole('button', { name: 'Add to favorites file Notes' })
+    expect(noteFavButton).toBeDefined()
+    fireEvent.click(noteFavButton!)
+    rerender(<MemoryRouter><HomePage initialTab="favorites" /></MemoryRouter>)
+    const [folderFavButton] = screen.getAllByRole('button', { name: 'Remove from favorites folder Projects' })
+    expect(folderFavButton).toBeDefined()
+    fireEvent.click(folderFavButton!)
 
     expect(fileRepository.setFavorite).toHaveBeenCalledWith('file-1', true)
     expect(folderRepository.setFavorite).toHaveBeenCalledWith('folder-1', false)
+  })
+
+  it('renders Recent table view by default and switches to grid view', () => {
+    mockLibraryData.files = [{
+      id: 'file-1',
+      driveFileId: null,
+      name: 'Project spec',
+      type: 'document',
+      folderId: null,
+      content: '',
+      mimeType: 'application/x-mybook-document',
+      createdAt: '2026-08-29T00:00:00.000Z',
+      updatedAt: '2026-08-29T00:00:00.000Z',
+      lastSyncedAt: null,
+      syncStatus: 'pending',
+      isDeleted: false,
+    }]
+
+    render(<MemoryRouter><HomePage initialTab="all" /></MemoryRouter>)
+
+    expect(screen.getByRole('heading', { level: 2, name: 'All files' })).toBeInTheDocument()
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Last updated' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Grid view' }))
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByText('Project spec')).toBeInTheDocument()
   })
 
   it('does not render EmptyState while library data is loading', () => {

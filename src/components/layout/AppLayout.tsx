@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bug01Icon, Clock01Icon, CloudUploadIcon, CommandIcon, Delete03Icon, Download01Icon, File01Icon, FilterHorizontalIcon, Folder01Icon, HelpSquareIcon, InformationSquareIcon, LibraryIcon, LogoutSquare01Icon, Moon02Icon, PaintBoardIcon, PlusSignIcon, Search01Icon, Settings02Icon, StarsIcon, Sun01Icon, UnfoldMoreIcon, UserIcon } from '@hugeicons/core-free-icons'
+import { Bug01Icon, CloudUploadIcon, CommandIcon, Delete03Icon, Download01Icon, File01Icon, Files01Icon, FilterHorizontalIcon, Folder01Icon, HelpSquareIcon, InformationSquareIcon, LibraryIcon, LogoutSquare01Icon, Moon02Icon, PaintBoardIcon, PlusSignIcon, Search01Icon, Settings02Icon, StarsIcon, Sun01Icon, UnfoldMoreIcon, UserIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -205,7 +205,7 @@ export function AppLayout() {
   let onBack: (() => void) | undefined = undefined
 
   if (pathname === '/home') {
-    headerTitle = 'Recent'
+    headerTitle = 'All files'
   } else if (pathname === '/favorites') {
     headerTitle = 'Favorites'
   } else if (pathname === '/folders') {
@@ -461,9 +461,9 @@ export function AppLayout() {
           <div className="flex w-full flex-col gap-[var(--token-dimension-spacing-4,4px)]">
             <NavItem
               to="/home"
-              label="Recent"
+              label="All files"
               active={pathname === '/home'}
-              icon={<HugeiconsIcon icon={Clock01Icon} strokeWidth={1.75} />}
+              icon={<HugeiconsIcon icon={Files01Icon} strokeWidth={1.75} />}
             />
             <NavItem
               to="/folders"
@@ -711,10 +711,11 @@ export function AppLayout() {
                 </>
               ) : undefined
             }
+            className="px-4 py-3 md:px-4 md:py-3"
           />
         ) : null}
 
-        <main className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-background ${isEditor ? 'p-0' : 'px-0 pb-4 md:px-8 md:pb-8 md:pt-6'}`}>
+        <main className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-background ${isEditor ? 'p-0' : 'px-4 pt-4 pb-6'}`}>
           <div className={isEditor ? 'h-full w-full' : 'mx-auto w-full max-w-6xl'}>
             <Outlet />
           </div>

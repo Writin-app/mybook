@@ -29,6 +29,7 @@ import { Input } from '../ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog'
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '../ui/popover'
 import { useSidebar } from '../ui/sidebar'
+import { Toggle } from '../ui/toggle'
 
 export interface AppHeaderBreadcrumb {
   label: string
@@ -269,27 +270,39 @@ export function AppHeader({
     >
       <div className="flex w-full items-start gap-2 group-data-[compact=true]/app-header:items-center md:items-center md:gap-3">
         {hasLeading ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={leadingLabel}
-            title={leadingLabel}
-            disabled={!leadingHandler}
-            onClick={leadingHandler}
-            className={cn('shrink-0 rounded-lg', leadingAction === 'sidebar' && onBack && 'hidden md:inline-flex')}
-          >
-            {leadingAction === 'back' ? (
+          leadingAction === 'back' ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={leadingLabel}
+              title={leadingLabel}
+              disabled={!leadingHandler}
+              onClick={leadingHandler}
+              className="shrink-0 rounded-lg"
+            >
               <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-5" />
-            ) : (
+            </Button>
+          ) : (
+            <Toggle
+              variant="ghost"
+              size="sm"
+              iconOnly
+              pressed={isSidebarCollapsed}
+              onPressedChange={() => leadingHandler?.()}
+              aria-label={leadingLabel}
+              title={leadingLabel}
+              disabled={!leadingHandler}
+              className={cn('shrink-0', onBack && 'hidden md:inline-flex')}
+            >
               <img
                 src={isSidebarCollapsed ? '/icons/sidebar-right.svg' : '/icons/sidebar-left.svg'}
                 alt=""
                 aria-hidden="true"
-                className="size-5"
+                className="size-4"
               />
-            )}
-          </Button>
+            </Toggle>
+          )
         ) : null}
 
         {hasLeading && leadingAction === 'sidebar' && onBack ? (
@@ -385,7 +398,7 @@ export function AppHeader({
               </Breadcrumb>
             ) : null}
             {showTitle && displayTitle ? (
-              <h1 className={cn('truncate text-2xl font-bold leading-7 tracking-tight', breadcrumbs.length && 'mt-1')}>{displayTitle}</h1>
+              <h1 className={cn('truncate text-h3 font-semibold tracking-tight', breadcrumbs.length && 'mt-1')}>{displayTitle}</h1>
             ) : null}
 
           </div>
@@ -434,11 +447,16 @@ export function AppHeader({
                 {addNewAction ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger
-                      render={<Button type="button" variant="default" size="icon-sm" className="rounded-lg" />}
-                      aria-label="Add new"
-                      title="Add new"
+                      render={
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          leadingIcon={<HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-4" />}
+                        />
+                      }
                     >
-                      <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-4" />
+                      Create or import
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" bottomSheet={isMobile} showBackdrop={isMobile}>
                       {addNewContent ?? <DropdownMenuItem>Document</DropdownMenuItem>}

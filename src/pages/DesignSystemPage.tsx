@@ -19,6 +19,19 @@ import { SyncStatusBadge } from '../components/common/SyncStatusBadge'
 import { FileCard } from '../components/files/FileCard'
 import { FolderCard } from '../components/files/FolderCard'
 
+const TYPOGRAPHY_SCALE = [
+  { token: 'Display', className: 'text-display font-bold tracking-tight', size: '30px', lineHeight: '38px' },
+  { token: 'H1 – Page Heading', className: 'text-h1 font-bold tracking-tight', size: '28px', lineHeight: '36px' },
+  { token: 'H2', className: 'text-h2 font-semibold tracking-tight', size: '24px', lineHeight: '32px' },
+  { token: 'H3', className: 'text-h3 font-semibold', size: '20px', lineHeight: '28px' },
+  { token: 'H4', className: 'text-h4 font-semibold', size: '18px', lineHeight: '26px' },
+  { token: 'H5', className: 'text-h5 font-semibold', size: '16px', lineHeight: '24px' },
+  { token: 'H6', className: 'text-h6 font-semibold', size: '14px', lineHeight: '20px' },
+  { token: 'Body Large', className: 'text-body-large', size: '16px', lineHeight: '26px' },
+  { token: 'Body', className: 'text-body', size: '14px', lineHeight: '22px' },
+  { token: 'Caption', className: 'text-caption text-muted-foreground', size: '12px', lineHeight: '16px' },
+] as const
+
 export function DesignSystemPage() {
   const [query, setQuery] = useState('')
   const [message, setMessage] = useState('')
@@ -33,6 +46,31 @@ export function DesignSystemPage() {
       />
 
       {message ? <p role="status" className="rounded-xl bg-emerald-500/10 px-4 py-3 text-base text-emerald-600-soft-foreground">{message}</p> : null}
+
+      <PreviewSection title="Typography">
+        <div className="overflow-hidden rounded-xl border border-border">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2.5">Token</th>
+                <th className="px-4 py-2.5 text-right">Size</th>
+                <th className="px-4 py-2.5 text-right">Line height</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {TYPOGRAPHY_SCALE.map((item) => (
+                <tr key={item.token}>
+                  <td className="px-4 py-3">
+                    <span className={item.className}>{item.token}</span>
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{item.size}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{item.lineHeight}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </PreviewSection>
 
       <PreviewSection title="Actions">
         <div className="flex flex-wrap gap-2">

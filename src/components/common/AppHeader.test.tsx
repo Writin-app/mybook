@@ -42,7 +42,7 @@ describe('AppHeader', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Save now' }))
     expect(onMore).toHaveBeenCalledOnce()
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: 'Add new' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create or import' }))
     expect(screen.getByRole('menu').hasAttribute('data-bottom-sheet')).toBe(width < 768)
     expect(!!document.querySelector('[data-slot="dropdown-menu-backdrop"]')).toBe(width < 768)
     fireEvent.click(screen.getByRole('menuitem', { name: 'Document' }))

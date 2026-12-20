@@ -33,7 +33,7 @@ export const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          { path: '/home', element: <HomePage /> },
+          { path: '/home', element: <HomePage initialTab="all" /> },
           { path: '/favorites', element: <HomePage initialTab="favorites" /> },
           { path: '/folders', element: <FoldersPage /> },
           { path: '/folders/:folderId', element: <FolderPage /> },
