@@ -36,7 +36,7 @@ function Switch({
       data-slot="switch"
       data-size={normalizedSize}
       className={cn(
-        "peer group/switch relative inline-flex shrink-0 items-center rounded-[var(--token-dimension-radius-rounded,99px)] border border-transparent p-[2px] transition-all outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:shadow-[0_0_0_2px_var(--token-focus-ring-default-inner),0_0_1px_3px_var(--token-focus-ring-default-outer)] aria-invalid:border-[var(--token-colors-border-destructive-strong)] data-[size=sm]:h-[var(--token-dimension-size-14)] data-[size=sm]:w-[var(--token-dimension-size-32)] data-[size=md]:h-[var(--token-dimension-size-16)] data-[size=md]:w-[var(--token-dimension-size-40)] data-[size=lg]:h-[var(--token-dimension-size-20)] data-[size=lg]:w-[var(--token-dimension-size-48)] data-checked:bg-[var(--token-actions-primary-background)] hover:data-checked:bg-[var(--token-actions-primary-background-hover)] data-unchecked:bg-[var(--token-colors-background-muted)] hover:data-unchecked:bg-[var(--token-colors-background-subtle)] data-disabled:cursor-not-allowed data-disabled:bg-[var(--token-colors-background-subtle)]",
+        "peer group/switch relative inline-flex shrink-0 items-center rounded-[var(--token-dimension-radius-rounded,99px)] border border-transparent p-[2px] transition-all outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)] aria-invalid:border-[var(--token-colors-border-destructive)] aria-invalid:focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-border-destructive)] data-[size=sm]:h-[var(--token-dimension-size-14)] data-[size=sm]:w-[var(--token-dimension-size-32)] data-[size=md]:h-[var(--token-dimension-size-16)] data-[size=md]:w-[var(--token-dimension-size-40)] data-[size=lg]:h-[var(--token-dimension-size-20)] data-[size=lg]:w-[var(--token-dimension-size-48)] data-checked:bg-[var(--token-actions-primary-background)] hover:data-checked:bg-[var(--token-actions-primary-background-hover)] data-unchecked:bg-[var(--token-colors-background-muted)] hover:data-unchecked:bg-[var(--token-colors-background-subtle)] data-disabled:cursor-not-allowed data-disabled:bg-[var(--token-colors-background-subtle)]",
         className
       )}
       {...props}
@@ -67,6 +67,8 @@ function SwitchField({
   const generatedId = React.useId()
   const inputId = id ?? generatedId
   const s: SwitchSize = size === "default" ? "md" : size
+  const isInvalid = Boolean(props["aria-invalid"])
+  const isDisabled = Boolean(props.disabled)
 
   return (
     <div className={cn("flex items-start gap-[var(--token-dimension-spacing-8)]", wrapperClassName)}>
@@ -79,9 +81,13 @@ function SwitchField({
             <label
               htmlFor={inputId}
               className={cn(
-                "cursor-pointer font-[family-name:var(--token-typography-font-family-primary)]",
+                "font-[family-name:var(--token-typography-font-family-primary)]",
                 "font-[number:var(--token-typography-font-weight-medium)] antialiased",
-                "text-[var(--token-colors-foreground-primary)]",
+                isDisabled
+                  ? "cursor-not-allowed text-[var(--token-actions-disabled-foreground)]"
+                  : isInvalid
+                    ? "cursor-pointer text-[var(--token-colors-foreground-destructive-strong)]"
+                    : "cursor-pointer text-[var(--token-colors-foreground-primary)]",
                 switchLabelSize[s]
               )}
             >
@@ -92,7 +98,11 @@ function SwitchField({
             <p className={cn(
               "font-[family-name:var(--token-typography-font-family-primary)]",
               "font-[number:var(--token-typography-font-weight-regular)] antialiased",
-              "text-[var(--token-colors-foreground-secondary)]",
+              isDisabled
+                ? "text-[var(--token-actions-disabled-foreground)]"
+                : isInvalid
+                  ? "text-[var(--token-colors-foreground-destructive-subtle)]"
+                  : "text-[var(--token-colors-foreground-secondary)]",
               switchCaptionSize[s]
             )}>
               {caption}

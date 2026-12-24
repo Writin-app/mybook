@@ -46,7 +46,6 @@ describe('FileActionsMenu', () => {
 
     expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Duplicate' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Add to favorites' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Move…' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Move to Trash' })).toBeInTheDocument()
   })
@@ -78,17 +77,11 @@ describe('FileActionsMenu', () => {
     expect(defaultProps.onDuplicate).toHaveBeenCalled()
   })
 
-  it('calls onToggleFavorite when favorite item is clicked', () => {
+  it('does not show favorite toggle inside the menu', () => {
     render(<FileActionsMenu {...defaultProps} isFavorite={false} />)
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Project Plan.md' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add to favorites' }))
-    expect(defaultProps.onToggleFavorite).toHaveBeenCalled()
-  })
-
-  it('shows "Remove from favorites" when isFavorite is true', () => {
-    render(<FileActionsMenu {...defaultProps} isFavorite={true} />)
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Project Plan.md' }))
-    expect(screen.getByRole('menuitem', { name: 'Remove from favorites' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Add to favorites' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Remove from favorites' })).toBeNull()
   })
 
   it('calls onDelete when Move to Trash is selected', () => {

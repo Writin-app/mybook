@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Bug01Icon, CloudUploadIcon, CommandIcon, Delete03Icon, Download01Icon, File01Icon, Files01Icon, FilterHorizontalIcon, Folder01Icon, HelpSquareIcon, InformationSquareIcon, LibraryIcon, LogoutSquare01Icon, Moon02Icon, PaintBoardIcon, PlusSignIcon, Search01Icon, Settings02Icon, StarsIcon, Sun01Icon, UnfoldMoreIcon, UserIcon } from '@hugeicons/core-free-icons'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowDown01Icon, Bug01Icon, CloudIcon, CloudUploadIcon, CommandIcon, ComputerPhoneSyncIcon, Copy02Icon, Delete03Icon, Download01Icon, FileImportIcon, FilterHorizontalIcon, FolderAddIcon, HelpSquareIcon, InformationSquareIcon, LibraryIcon, LogoutSquare01Icon, Moon02Icon, PaintBoardIcon, PencilEdit02Icon, PlusSignIcon, Search01Icon, Settings02Icon, StarsIcon, Sun01Icon, UnfoldMoreIcon, UserIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -16,6 +16,7 @@ import { AppHeader } from '../common/AppHeader'
 import { LoadingOverlay } from '../common/LoadingOverlay'
 import { SyncProgressToast } from '../common/SyncProgressToast'
 import { getFolderPath } from '../files/FolderBreadcrumb'
+import { FolderMenuItems } from '../files/FolderActionsMenu'
 import { MoveItemDialog } from '../files/MoveItemDialog'
 import { FolderNameDialog } from '../files/FolderNameDialog'
 import { DeleteFolderDialog } from '../files/DeleteFolderDialog'
@@ -41,12 +42,15 @@ import { MissingMirrorModal } from './MissingMirrorModal'
 import { useLocalMirrorSync } from '../../hooks/useLocalMirrorSync'
 import { toast } from '../ui/toast'
 import { Input } from '../ui/input'
+import { inputGroupVariants } from '../ui/input-group'
 import { Kbd, KbdGroup } from '../ui/kbd'
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar'
-import { Badge } from '../ui/badge'
+import { Button } from '../ui/button'
 import { FolderIllustration } from '../ui/folder-illustration'
 import { IconWrapper } from '../ui/icon-wrapper'
 import { SegmentedControl, SegmentedControlButton } from '../ui/segmented-control'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
+import { WritinDocument } from '../ui/writin-document'
 import { NavGroup, NavItem, TrailingContent } from './sidenav/SidenavPrimitives'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog'
 import {
@@ -85,6 +89,89 @@ function MobileSidebarRouteDismissal() {
   }, [location.key, isMobile, openMobile, setOpenMobile])
 
   return null
+}
+
+function DesktopPinnedSidebarToggle() {
+  const { isMobile, state, toggleSidebar } = useSidebar()
+  if (isMobile) return null
+
+  const isCollapsed = state === 'collapsed'
+  const label = isCollapsed ? 'Open' : 'Close'
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={label}
+            onClick={toggleSidebar}
+            className="fixed top-3 left-3 z-[45] hidden size-8 shrink-0 rounded-full text-[var(--token-colors-foreground-tertiary)] md:inline-flex"
+          >
+            <span
+              aria-hidden="true"
+              className="size-5 bg-current [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+              style={{
+                maskImage: `url(${isCollapsed ? '/icons/sidebar-left-collapsed.svg' : '/icons/sidebar-left-expanded.svg'})`,
+                WebkitMaskImage: `url(${isCollapsed ? '/icons/sidebar-left-collapsed.svg' : '/icons/sidebar-left-expanded.svg'})`,
+              }}
+            />
+          </Button>
+        }
+      />
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+function AppMainContainer({ isEditor, children }: { isEditor: boolean; children: ReactNode }) {
+  return (
+    <main
+      className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-background ${
+        isEditor
+          ? 'p-0'
+          : 'px-4 pt-4 pb-6 md:px-6'
+      }`}
+    >
+      <div className="h-full w-full">
+        {children}
+      </div>
+    </main>
+  )
+}
+
+function SidebarCollapseButton() {
+  const { isMobile, toggleSidebar } = useSidebar()
+  if (!isMobile) return null
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close"
+            onClick={toggleSidebar}
+            className="size-8 shrink-0 rounded-full text-[var(--token-colors-foreground-tertiary)] md:hidden"
+          >
+            <span
+              aria-hidden="true"
+              className="size-5 bg-current [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+              style={{
+                maskImage: 'url(/icons/sidebar-left-expanded.svg)',
+                WebkitMaskImage: 'url(/icons/sidebar-left-expanded.svg)',
+              }}
+            />
+          </Button>
+        }
+      />
+      <TooltipContent side="bottom">Close</TooltipContent>
+    </Tooltip>
+  )
 }
 
 export function AppLayout() {
@@ -206,11 +293,14 @@ export function AppLayout() {
 
   if (pathname === '/home') {
     headerTitle = 'All files'
+    breadcrumbs = [{ label: 'All files' }]
+    showTitle = false
   } else if (pathname === '/favorites') {
     headerTitle = 'Favorites'
   } else if (pathname === '/folders') {
     headerTitle = 'Library'
-    breadcrumbs = []
+    breadcrumbs = [{ label: 'Library' }]
+    showTitle = false
   } else if (currentFolderId) {
     const path = getFolderPath(currentFolderId, folders)
     breadcrumbs = [
@@ -283,6 +373,49 @@ export function AppLayout() {
     navigate(`/document/${result.data.id}`)
   }
 
+  const createMenuItems = (
+    <>
+      <DropdownMenuItem
+        leadingIcon={
+          <IconWrapper size="20">
+            <span
+              aria-hidden="true"
+              className="size-4 bg-current [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+              style={{
+                maskImage: 'url(/icons/writn-doc-add.svg)',
+                WebkitMaskImage: 'url(/icons/writn-doc-add.svg)',
+              }}
+            />
+          </IconWrapper>
+        }
+        onClick={handleCreateDocument}
+      >
+        Document
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        leadingIcon={
+          <IconWrapper size="20">
+            <HugeiconsIcon icon={FolderAddIcon} strokeWidth={1.75} className="size-4" />
+          </IconWrapper>
+        }
+        onClick={() => setIsCreatingFolder(true)}
+      >
+        Folder
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        leadingIcon={
+          <IconWrapper size="20">
+            <HugeiconsIcon icon={FileImportIcon} strokeWidth={1.75} className="size-4" />
+          </IconWrapper>
+        }
+        onClick={() => importInputRef.current?.click()}
+      >
+        Import file
+      </DropdownMenuItem>
+    </>
+  )
+
   const openSearchResult = (result: (typeof searchResults)[number]) => {
     setSearchOpen(false)
     navigate(result.kind === 'folder' ? `/folders/${result.id}` : `/${result.type}/${result.id}`)
@@ -303,40 +436,51 @@ export function AppLayout() {
   return (
     <SidebarProvider className="h-full min-h-0 overflow-hidden bg-background text-foreground">
       <MobileSidebarRouteDismissal />
+      <DesktopPinnedSidebarToggle />
       <Sidebar
         side="left"
         collapsible="offcanvas"
-        className="border-r border-[var(--token-colors-border-primary)] [&_[data-slot=sidebar-inner]]:gap-[var(--token-dimension-spacing-16,16px)] [&_[data-slot=sidebar-inner]]:bg-[var(--token-overlay-backdrop-overlay-backdrop-light,rgba(108,113,128,0.05))] [&_[data-slot=sidebar-inner]]:p-[var(--token-dimension-spacing-12,12px)] [&_[data-slot=sidebar-inner]]:backdrop-blur-[20px]"
+        className="border-r border-[var(--token-colors-border-subtle)] [&_[data-slot=sidebar-inner]]:gap-[var(--token-dimension-spacing-16,16px)] [&_[data-slot=sidebar-inner]]:bg-[var(--token-overlay-backdrop-overlay-backdrop-light,rgba(108,113,128,0.05))] [&_[data-slot=sidebar-inner]]:p-[var(--token-dimension-spacing-12,12px)] [&_[data-slot=sidebar-inner]]:backdrop-blur-[20px]"
       >
         <SidebarHeader className="shrink-0 gap-[var(--token-dimension-spacing-16,16px)] p-0">
-          {/* Top inline vault dropdown trigger */}
-          <DropdownMenu onOpenChange={(open) => { if (open) void listAllWorkspaces().then(setWorkspaces) }}>
-            <DropdownMenuTrigger
-              render={<button type="button" />}
-              aria-label={`Select vault, current vault ${vaultName}`}
-              className="inline-flex w-fit max-w-full items-center gap-[var(--token-dimension-spacing-6,6px)] rounded-[var(--token-dimension-radius-8,8px)] px-[var(--token-dimension-spacing-8,8px)] py-[var(--token-dimension-spacing-6,6px)] text-left text-[var(--token-colors-foreground-secondary)] transition-colors hover:bg-[var(--token-colors-background-muted)] focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--token-focus-ring-default-inner),0_0_1px_3px_var(--token-focus-ring-default-outer)]"
-            >
-              <span className="min-w-0 truncate font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14,14px)] font-[number:var(--token-typography-font-weight-medium,500)] leading-[18px] antialiased">
-                {vaultName}
-              </span>
-              <Badge
-                variant={isLocalWorkspace ? 'outline' : 'secondary'}
-                size="sm"
-                className="shrink-0"
-              >
-                <span>
-                  {isLocalWorkspace
-                    ? 'On local'
-                    : activeWorkspace?.hasLocalMirror
-                      ? 'On cloud • Mirrored'
-                      : 'On cloud'}
-                </span>
-              </Badge>
-              <IconWrapper size="20">
-                <HugeiconsIcon icon={UnfoldMoreIcon} strokeWidth={1.75} />
-              </IconWrapper>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-[256px]">
+          {/* Top row: sidebar toggle + inline vault dropdown + quick-create */}
+          <div className="flex w-full items-center gap-[var(--token-dimension-spacing-6,6px)]">
+            <SidebarCollapseButton />
+            <div className="hidden size-8 shrink-0 md:block" aria-hidden="true" />
+            <div className="flex min-w-0 flex-1 items-center">
+              <DropdownMenu onOpenChange={(open) => { if (open) void listAllWorkspaces().then(setWorkspaces) }}>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Select vault, current vault ${vaultName}`}
+                      className="min-w-0 max-w-full gap-[var(--token-dimension-spacing-6,6px)] rounded-[var(--token-dimension-radius-8,8px)] px-[var(--token-dimension-spacing-6,6px)] text-left text-[var(--token-colors-foreground-secondary)]"
+                    />
+                  }
+                >
+                  <span className="truncate font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14,14px)] font-[number:var(--token-typography-font-weight-semibold,600)] leading-[18px] antialiased">
+                    {vaultName}
+                  </span>
+                  <IconWrapper
+                    size="20"
+                    className="shrink-0"
+                    title={
+                      isLocalWorkspace
+                        ? 'On local'
+                        : activeWorkspace?.hasLocalMirror
+                          ? 'On cloud • Mirrored'
+                          : 'On cloud'
+                    }
+                  >
+                    <HugeiconsIcon icon={isLocalWorkspace ? ComputerPhoneSyncIcon : CloudIcon} strokeWidth={1.75} />
+                  </IconWrapper>
+                  <IconWrapper size="20" className="shrink-0">
+                    <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={1.75} />
+                  </IconWrapper>
+                </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-[280px]">
               {workspaces.length > 0 ? (
                 <>
                   <DropdownMenuGroup>
@@ -362,10 +506,10 @@ export function AppLayout() {
                           key={ws.id}
                           value={ws.id}
                           trailingContent={
-                            <Badge
-                              variant={ws.type === 'cloud' ? 'secondary' : 'outline'}
-                              size="sm"
-                            >
+                            <span className="inline-flex items-center gap-[var(--token-dimension-spacing-4,4px)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] font-normal text-[var(--token-colors-foreground-tertiary)]">
+                              <IconWrapper size="16" className="shrink-0">
+                                <HugeiconsIcon icon={ws.type === 'cloud' ? CloudIcon : ComputerPhoneSyncIcon} strokeWidth={2.25} />
+                              </IconWrapper>
                               <span>
                                 {ws.type === 'cloud'
                                   ? ws.hasLocalMirror
@@ -373,10 +517,10 @@ export function AppLayout() {
                                     : 'On cloud'
                                   : 'On local'}
                               </span>
-                            </Badge>
+                            </span>
                           }
                         >
-                          <span className={ws.isActive ? 'font-medium' : undefined}>{ws.name}</span>
+                          {ws.name}
                         </DropdownMenuRadioItem>
                       ))}
                     </DropdownMenuRadioGroup>
@@ -385,14 +529,14 @@ export function AppLayout() {
                 </>
               ) : null}
               <DropdownMenuItem
-                leadingIcon={<HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.75} className="size-4 text-[var(--token-colors-foreground-secondary)]" />}
+                leadingIcon={<HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.75} className="text-[var(--token-colors-foreground-secondary)]" />}
                 onClick={() => setIsWorkspaceModalOpen(true)}
               >
                 Create vault
               </DropdownMenuItem>
               {!isLocalWorkspace && canPickDeviceDirectory() && !activeWorkspace?.hasLocalMirror ? (
                 <DropdownMenuItem
-                  leadingIcon={<HugeiconsIcon icon={Folder01Icon} strokeWidth={1.75} className="size-4 text-[var(--token-colors-foreground-secondary)]" />}
+                  leadingIcon={<HugeiconsIcon icon={Copy02Icon} strokeWidth={1.75} className="text-[var(--token-colors-foreground-secondary)]" />}
                   onClick={async () => {
                     try {
                       const picked = await pickLocalWorkspaceDirectory()
@@ -422,7 +566,7 @@ export function AppLayout() {
               ) : null}
               {!isLocalWorkspace && activeWorkspace?.hasLocalMirror ? (
                 <DropdownMenuItem
-                  leadingIcon={<HugeiconsIcon icon={Folder01Icon} strokeWidth={1.75} className="size-4 text-[var(--token-colors-foreground-secondary)]" />}
+                  leadingIcon={<HugeiconsIcon icon={Copy02Icon} strokeWidth={1.75} className="text-[var(--token-colors-foreground-secondary)]" />}
                   onClick={async () => {
                     await forgetCloudMirrorEntry(activeWorkspace?.driveFolderId)
                     useWorkspaceStore.getState().bumpWorkspaceRevision()
@@ -433,22 +577,53 @@ export function AppLayout() {
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuItem
-                leadingIcon={<HugeiconsIcon icon={Download01Icon} strokeWidth={1.75} className="size-4 text-[var(--token-colors-foreground-secondary)]" />}
+                leadingIcon={<HugeiconsIcon icon={Download01Icon} strokeWidth={1.75} className="text-[var(--token-colors-foreground-secondary)]" />}
                 onClick={() => void downloadVaultZip({ vaultName })}
               >
-                Export full vault
+                Export vault
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+            </DropdownMenu>
+            </div>
+            <DropdownMenu>
+              <Tooltip>
+                <DropdownMenuTrigger
+                  render={
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Create or import"
+                          className="size-8 shrink-0 rounded-full text-[var(--token-colors-foreground-tertiary)]"
+                        />
+                      }
+                    />
+                  }
+                >
+                  <HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={1.75} className="size-5" />
+                </DropdownMenuTrigger>
+                <TooltipContent side="bottom">Create or import</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="end">
+                {createMenuItems}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
 
           {/* Search trigger */}
           <button
             type="button"
             aria-label="Open search"
             onClick={() => setSearchOpen(true)}
-            className="flex h-[40px] w-full items-center gap-[var(--token-dimension-spacing-8,8px)] rounded-[var(--token-dimension-radius-10,10px)] border border-[var(--token-colors-border-secondary)] bg-[var(--token-colors-background-default)] px-[var(--token-dimension-spacing-10,10px)] text-left transition-colors hover:bg-[var(--token-colors-background-quiet)] focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--token-focus-ring-default-inner),0_0_1px_3px_var(--token-focus-ring-default-outer)]"
+            className={inputGroupVariants({
+              size: 'md',
+              className:
+                'cursor-pointer gap-[var(--token-dimension-spacing-8)] px-[var(--token-dimension-spacing-10)] text-left focus-visible:border-[var(--token-colors-border-informative)] focus-visible:bg-[var(--token-colors-background-canvas)] focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]',
+            })}
           >
-            <IconWrapper size="20" className="text-[var(--token-colors-foreground-secondary)]">
+            <IconWrapper size="20" className="text-[var(--token-colors-foreground-tertiary)]">
               <HugeiconsIcon icon={Search01Icon} strokeWidth={1.75} />
             </IconWrapper>
             <span className="min-w-0 flex-1 font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14,14px)] font-[number:var(--token-typography-font-weight-regular,400)] leading-[18px] text-[var(--token-colors-foreground-muted)] antialiased">
@@ -463,7 +638,16 @@ export function AppLayout() {
               to="/home"
               label="All files"
               active={pathname === '/home'}
-              icon={<HugeiconsIcon icon={Files01Icon} strokeWidth={1.75} />}
+              icon={
+                <span
+                  aria-hidden="true"
+                  className="size-4 bg-current [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+                  style={{
+                    maskImage: 'url(/icons/writin-docs-icon.svg)',
+                    WebkitMaskImage: 'url(/icons/writin-docs-icon.svg)',
+                  }}
+                />
+              }
             />
             <NavItem
               to="/folders"
@@ -474,15 +658,15 @@ export function AppLayout() {
           </div>
         </SidebarHeader>
 
-        <SidebarContent className="min-h-0 flex-1 gap-0 overflow-y-auto overscroll-contain">
+        <SidebarContent className="-mx-1 min-h-0 flex-1 gap-0 overflow-y-auto overscroll-contain px-1 py-1">
           <NavGroup
-            title="Favorites"
-            actionLabel={favorites.length > 0 ? 'See all' : undefined}
-            actionHref={favorites.length > 0 ? '/favorites' : undefined}
+            title="Your favorites"
+            actionLabel={favorites.length > 0 ? 'View all' : undefined}
+            actionHref={favorites.length > 0 ? '/folders?tab=favorites' : undefined}
             showSeparator={false}
           >
             {favorites.length > 0 ? (
-              favorites.slice(0, 5).map((favorite) => {
+              favorites.map((favorite) => {
                 const path = favorite.kind === 'folder' ? `/folders/${favorite.item.id}` : `/${favorite.item.type}/${favorite.item.id}`
                 const label = favorite.kind === 'folder' ? `Open favorite folder ${favorite.item.name}` : `Open favorite ${favorite.item.type} ${favorite.item.name}`
                 return (
@@ -494,9 +678,14 @@ export function AppLayout() {
                     active={pathname === path}
                     icon={
                       favorite.kind === 'folder' ? (
-                        <FolderIllustration size="xs" aria-hidden="true" />
+                        <FolderIllustration
+                          size="xs"
+                          folderStyle={favorite.item.color ?? 'grey'}
+                          variant={favorite.item.colorVariant ?? 'subtle'}
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <HugeiconsIcon icon={File01Icon} strokeWidth={1.75} />
+                        <WritinDocument size="sm" variant="filled" style={{ width: 20, height: 20 }} aria-hidden="true" />
                       )
                     }
                   />
@@ -531,7 +720,7 @@ export function AppLayout() {
             <DropdownMenuTrigger
               render={<button type="button" />}
               aria-label="Open account menu"
-              className="flex h-[46px] w-full items-center gap-[var(--token-dimension-spacing-8,8px)] rounded-[var(--token-dimension-radius-12,12px)] border border-[var(--token-colors-border-secondary)] bg-[var(--token-colors-background-default)] px-[var(--token-dimension-spacing-8,8px)] py-[var(--token-dimension-spacing-6,6px)] text-left transition-colors hover:bg-[var(--token-colors-background-quiet)] focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--token-focus-ring-default-inner),0_0_1px_3px_var(--token-focus-ring-default-outer)]"
+              className="flex h-[46px] w-full items-center gap-[var(--token-dimension-spacing-8,8px)] rounded-[var(--token-dimension-radius-12,12px)] border border-[var(--token-colors-border-default)] bg-[var(--token-colors-background-canvas)] px-[var(--token-dimension-spacing-8,8px)] py-[var(--token-dimension-spacing-6,6px)] text-left transition-colors hover:bg-[var(--token-colors-background-subtle)] focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]"
             >
               <Avatar size="sm" className="size-[32px] shrink-0">
                 {isSignedInAccount && avatarUrl ? (
@@ -548,7 +737,7 @@ export function AppLayout() {
                   {accountTitle}
                 </span>
                 {isSignedInAccount && profileEmail ? (
-                  <span className="truncate font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-10,10px)] font-[number:var(--token-typography-font-weight-regular,400)] leading-[14px] text-[var(--token-colors-foreground-subtle)] antialiased">
+                  <span className="truncate font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-10,10px)] font-[number:var(--token-typography-font-weight-regular,400)] leading-[14px] text-[var(--token-colors-foreground-secondary)] antialiased">
                     {profileEmail}
                   </span>
                 ) : null}
@@ -682,44 +871,32 @@ export function AppLayout() {
             moreAction={Boolean(currentFolder)}
             moreContent={
               currentFolder ? (
-                <>
-                  <DropdownMenuItem onClick={() => setRenameFolderTarget(currentFolder)}>
-                    Rename
-                  </DropdownMenuItem>
-                  {currentFolder.parentId || moveDestinations.length > 0 ? (
-                    <DropdownMenuItem onClick={() => setIsMoveFolderDialogOpen(true)}>
-                      Move…
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => setDeleteFolderTarget(currentFolder)}
-                  >
-                    Delete
-                  </DropdownMenuItem>
-                </>
+                <FolderMenuItems
+                  folderColor={currentFolder.color}
+                  folderVariant={currentFolder.colorVariant}
+                  isFavorite={Boolean(currentFolder.isFavorite)}
+                  canMove={Boolean(currentFolder.parentId || moveDestinations.length > 0)}
+                  onRename={() => setRenameFolderTarget(currentFolder)}
+                  onMove={() => setIsMoveFolderDialogOpen(true)}
+                  onToggleFavorite={() => void folderRepository.setFavorite(currentFolder.id, !currentFolder.isFavorite)}
+                  onChangeColor={(color, colorVariant) => void folderRepository.update(currentFolder.id, { color, colorVariant })}
+                  onDelete={() => setDeleteFolderTarget(currentFolder)}
+                />
               ) : undefined
             }
             addNewAction={showAddNew}
-            addNewContent={
-              showAddNew ? (
-                <>
-                  <DropdownMenuItem onClick={handleCreateDocument}>Document</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => importInputRef.current?.click()}>Import document</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setIsCreatingFolder(true)}>Folder</DropdownMenuItem>
-                </>
-              ) : undefined
-            }
-            className="px-4 py-3 md:px-4 md:py-3"
+            addNewVariant={currentFolder ? 'dropdown' : 'buttons'}
+            addNewContent={showAddNew ? createMenuItems : undefined}
+            onCreateDocument={handleCreateDocument}
+            onCreateFolder={() => setIsCreatingFolder(true)}
+            onImportFile={() => importInputRef.current?.click()}
+            className="px-4 py-3 md:px-6 md:py-3"
           />
         ) : null}
 
-        <main className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-background ${isEditor ? 'p-0' : 'px-4 pt-4 pb-6'}`}>
-          <div className={isEditor ? 'h-full w-full' : 'mx-auto w-full max-w-6xl'}>
-            <Outlet />
-          </div>
-        </main>
+        <AppMainContainer isEditor={isEditor}>
+          <Outlet />
+        </AppMainContainer>
         {isLoading ? <LoadingOverlay message="Loading your files…" /> : null}
         <SyncProgressToast
           isVisible={isFetchingFiles || isMirroring}
@@ -823,7 +1000,11 @@ export function AppLayout() {
               <div className="space-y-1">
                 {searchResults.map((result) => (
                   <button key={`${result.kind}:${result.id}`} type="button" onClick={() => openSearchResult(result)} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <HugeiconsIcon icon={result.kind === 'folder' ? Folder01Icon : File01Icon} strokeWidth={2} className="size-5 shrink-0 text-muted-foreground" />
+                    {result.kind === 'folder' ? (
+                      <FolderIllustration size="xs" />
+                    ) : (
+                      <WritinDocument size="sm" />
+                    )}
                     <span className="min-w-0 flex-1 truncate">{result.name}</span>
                   </button>
                 ))}

@@ -259,29 +259,8 @@ function LargeFolder({
           "py-[var(--token-dimension-spacing-16,16px)]"
         )}
       >
-        {/* ── action group ── */}
-        <div className="flex w-full shrink-0 items-start justify-end">
-          {actions ?? (
-            <button
-              type="button"
-              aria-label="More options"
-              className={cn(
-                "flex size-[24px] shrink-0 items-center justify-center rounded-[var(--token-dimension-radius-full,99px)]",
-                "transition-colors hover:bg-foreground/5"
-              )}
-            >
-              <HugeiconsIcon
-                icon={MoreHorizontalSquare01Icon}
-                size={16}
-                color={fgSec}
-                strokeWidth={1.5}
-              />
-            </button>
-          )}
-        </div>
-
         {/* ── Content (Title + small text) ── */}
-        <div className="flex min-h-px w-full flex-1 flex-col items-start justify-end gap-[var(--token-dimension-spacing-2,2px)]">
+        <div className="flex min-h-px w-full flex-1 flex-col items-start justify-start gap-[var(--token-dimension-spacing-2,2px)] pr-[var(--token-dimension-spacing-20,20px)]">
           {name && (
             <p
               className={cn(
@@ -307,6 +286,27 @@ function LargeFolder({
             >
               {description}
             </p>
+          )}
+        </div>
+
+        {/* ── action group ── */}
+        <div className="flex w-full shrink-0 items-start justify-end">
+          {actions ?? (
+            <button
+              type="button"
+              aria-label="More options"
+              className={cn(
+                "flex size-[24px] shrink-0 items-center justify-center rounded-[var(--token-dimension-radius-full,99px)]",
+                "transition-colors hover:bg-foreground/5"
+              )}
+            >
+              <HugeiconsIcon
+                icon={MoreHorizontalSquare01Icon}
+                size={16}
+                color={fgSec}
+                strokeWidth={1.5}
+              />
+            </button>
           )}
         </div>
       </div>

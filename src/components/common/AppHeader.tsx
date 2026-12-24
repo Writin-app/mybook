@@ -1,8 +1,11 @@
 import {
   ArrowLeft01Icon,
   CloudCheckIcon,
+  FileImportIcon,
+  FolderAddIcon,
   Loading03Icon,
   MoreHorizontalIcon,
+  PencilEdit02Icon,
   PlusSignIcon,
   Share08Icon,
   StarIcon,
@@ -28,8 +31,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '../ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog'
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '../ui/popover'
+import { SeparatorY } from '../ui/separator'
 import { useSidebar } from '../ui/sidebar'
-import { Toggle } from '../ui/toggle'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 
 export interface AppHeaderBreadcrumb {
   label: string
@@ -82,8 +86,16 @@ export interface AppHeaderProps {
   moreTriggerRef?: RefObject<HTMLButtonElement | null>
   /** Custom className for the More dropdown menu content. */
   moreMenuClassName?: string
-  /** Dropdown menu items rendered inside the Add New (+) dropdown. Defaults to a single "Document" item. */
+  /** Desktop presentation of Add New: three separate ghost buttons or a single ghost dropdown button. */
+  addNewVariant?: 'buttons' | 'dropdown'
+  /** Dropdown menu items rendered inside the Add New dropdown. Defaults to a single "Document" item. */
   addNewContent?: ReactNode
+  /** Desktop quick-create action: Document ghost button. */
+  onCreateDocument?: () => void
+  /** Desktop quick-create action: Folder ghost button. */
+  onCreateFolder?: () => void
+  /** Desktop quick-import action: Import file ghost button. */
+  onImportFile?: () => void
   /** Extra custom icons rendered inside the trailing actions group, after the built-in actions. */
   trailingActionsSlot?: ReactNode
   /** Allow editing the final breadcrumb. Defaults to true. */
@@ -192,7 +204,11 @@ export function AppHeader({
   moreContent,
   moreTriggerRef,
   moreMenuClassName,
+  addNewVariant = 'buttons',
   addNewContent,
+  onCreateDocument,
+  onCreateFolder,
+  onImportFile,
   trailingActionsSlot,
   onRename = true,
   onBreadcrumbRename,
@@ -213,24 +229,28 @@ export function AppHeader({
   const compactTitle = displayTitle || lastBreadcrumbLabel || 'Page'
   let sidebarToggle: (() => void) | undefined
   let isSidebarCollapsed = false
+  let hasSidebarContext = false
   try {
     const sidebar = useSidebar()
     sidebarToggle = sidebar.toggleSidebar
     isSidebarCollapsed = sidebar.state === 'collapsed'
+    hasSidebarContext = true
   } catch {
     sidebarToggle = undefined
     isSidebarCollapsed = false
+    hasSidebarContext = false
   }
   const hasLeading = leadingAction !== 'none' && !(isMobile && hideLeadingOnMobile)
+  const showLeadingControl = hasLeading && (leadingAction !== 'sidebar' || !hasSidebarContext || isMobile || isSidebarCollapsed)
   const leadingHandler = leadingAction === 'back' ? onBack : (onSidebarToggle ?? sidebarToggle)
-  const leadingLabel = leadingAction === 'back' ? 'Go back' : 'Open navigation'
+  const leadingLabel = leadingAction === 'back' ? 'Go back' : 'Open'
 
   const hasTrailingActions = addNewAction || shareAction || lockAction || favoriteAction || moreAction || !!trailingActionsSlot
   const showRightSide = !!status || (showTrailingActions && hasTrailingActions)
 
   // Indentation for toolbar/segmentControl rows to align with the breadcrumb/title area.
-  // On md+: sidebar icon is size-7 (1.75rem) + gap-3 (0.75rem) = 2.5rem
-  const slotIndentClass = hasLeading ? 'md:pl-[2.5rem]' : ''
+  // On md+: sidebar icon is size-8 (2rem) + gap-3 (0.75rem) = 2.75rem
+  const slotIndentClass = cn('transition-[padding] duration-300 ease-out', showLeadingControl && 'md:pl-[2.75rem]')
 
   useEffect(() => {
     const header = headerRef.current
@@ -264,7 +284,7 @@ export function AppHeader({
       ref={headerRef}
       data-compact={isCompact}
       className={cn(
-        'group/app-header sticky top-0 z-40 flex w-full flex-col gap-2 bg-background/95 px-4 py-3 text-foreground backdrop-blur md:gap-1 md:px-4 md:py-4',
+        'group/app-header sticky top-0 z-40 flex w-full flex-col gap-2 bg-background/95 px-4 py-3 text-foreground backdrop-blur md:gap-1 md:px-4 md:py-3',
         className,
       )}
     >
@@ -284,24 +304,67 @@ export function AppHeader({
               <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-5" />
             </Button>
           ) : (
-            <Toggle
-              variant="ghost"
-              size="sm"
-              iconOnly
-              pressed={isSidebarCollapsed}
-              onPressedChange={() => leadingHandler?.()}
-              aria-label={leadingLabel}
-              title={leadingLabel}
-              disabled={!leadingHandler}
-              className={cn('shrink-0', onBack && 'hidden md:inline-flex')}
+            <div
+              aria-hidden={!showLeadingControl}
+              className={cn(
+                'shrink-0 overflow-hidden transition-[width,opacity,transform,margin] duration-300 ease-out',
+                onBack && 'hidden md:block',
+                showLeadingControl
+                  ? hasSidebarContext && leadingAction === 'sidebar'
+                    ? 'w-8 scale-100 opacity-100 md:w-5'
+                    : 'w-8 scale-100 opacity-100'
+                  : 'pointer-events-none -mr-2 w-0 scale-90 opacity-0 md:-mr-3',
+              )}
             >
-              <img
-                src={isSidebarCollapsed ? '/icons/sidebar-right.svg' : '/icons/sidebar-left.svg'}
-                alt=""
-                aria-hidden="true"
-                className="size-4"
-              />
-            </Toggle>
+              {hasSidebarContext && leadingAction === 'sidebar' ? (
+                <>
+                  <div className="hidden size-8 shrink-0 md:block" aria-hidden="true" />
+                  {!onBack ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => leadingHandler?.()}
+                      aria-label={leadingLabel}
+                      title={leadingLabel}
+                      disabled={!leadingHandler}
+                      tabIndex={showLeadingControl ? 0 : -1}
+                      className="size-8 shrink-0 rounded-full text-[var(--token-colors-foreground-tertiary)] md:hidden"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-5 bg-current [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+                        style={{
+                          maskImage: `url(${isSidebarCollapsed ? '/icons/sidebar-left-collapsed.svg' : '/icons/sidebar-left-expanded.svg'})`,
+                          WebkitMaskImage: `url(${isSidebarCollapsed ? '/icons/sidebar-left-collapsed.svg' : '/icons/sidebar-left-expanded.svg'})`,
+                        }}
+                      />
+                    </Button>
+                  ) : null}
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => leadingHandler?.()}
+                  aria-label={leadingLabel}
+                  title={leadingLabel}
+                  disabled={!leadingHandler}
+                  tabIndex={showLeadingControl ? 0 : -1}
+                  className={cn('size-8 shrink-0 rounded-full text-[var(--token-colors-foreground-tertiary)]', onBack && 'hidden md:inline-flex')}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-5 bg-current [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+                    style={{
+                      maskImage: `url(${isSidebarCollapsed || !hasSidebarContext ? '/icons/sidebar-left-collapsed.svg' : '/icons/sidebar-left-expanded.svg'})`,
+                      WebkitMaskImage: `url(${isSidebarCollapsed || !hasSidebarContext ? '/icons/sidebar-left-collapsed.svg' : '/icons/sidebar-left-expanded.svg'})`,
+                    }}
+                  />
+                </Button>
+              )}
+            </div>
           )
         ) : null}
 
@@ -445,23 +508,75 @@ export function AppHeader({
                 className="flex shrink-0 items-center gap-2"
               >
                 {addNewAction ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="default"
-                          size="sm"
-                          leadingIcon={<HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-4" />}
-                        />
-                      }
+                  isMobile || addNewVariant === 'dropdown' ? (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant={isMobile ? 'default' : 'outline'}
+                            size="sm"
+                            leadingIcon={
+                              <HugeiconsIcon
+                                icon={isMobile ? PlusSignIcon : PencilEdit02Icon}
+                                strokeWidth={isMobile ? 2 : 1.75}
+                                className="size-4"
+                              />
+                            }
+                          />
+                        }
+                      >
+                        {isMobile ? 'Create or import' : 'Create new or import'}
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" bottomSheet={isMobile} showBackdrop={isMobile}>
+                        {addNewContent ?? <DropdownMenuItem>Document</DropdownMenuItem>}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : (
+                    <div
+                      role="group"
+                      aria-label="Create or import actions"
+                      className="flex items-center gap-[var(--token-dimension-spacing-8,8px)]"
                     >
-                      Create or import
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" bottomSheet={isMobile} showBackdrop={isMobile}>
-                      {addNewContent ?? <DropdownMenuItem>Document</DropdownMenuItem>}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={onCreateDocument}
+                        leadingIcon={
+                          <span
+                            aria-hidden="true"
+                            className="size-4 bg-current [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+                            style={{
+                              maskImage: 'url(/icons/writn-doc-add.svg)',
+                              WebkitMaskImage: 'url(/icons/writn-doc-add.svg)',
+                            }}
+                          />
+                        }
+                      >
+                        Document
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={onCreateFolder}
+                        leadingIcon={<HugeiconsIcon icon={FolderAddIcon} strokeWidth={1.75} className="size-4" />}
+                      >
+                        Folder
+                      </Button>
+                      <SeparatorY className="h-[14px]" />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={onImportFile}
+                        leadingIcon={<HugeiconsIcon icon={FileImportIcon} strokeWidth={1.75} className="size-4" />}
+                      >
+                        Import file
+                      </Button>
+                    </div>
+                  )
                 ) : null}
 
                 {shareAction ? (
@@ -505,35 +620,47 @@ export function AppHeader({
                 ) : null}
 
                 {favoriteAction ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-                    title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-                    aria-pressed={isFavorite}
-                    onClick={onFavorite}
-                    className={cn('rounded-lg', isFavorite && 'bg-muted text-foreground')}
-                  >
-                    <HugeiconsIcon
-                      icon={StarIcon}
-                      strokeWidth={2}
-                      className={cn('size-4', isFavorite && 'fill-current text-amber-500')}
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                          aria-pressed={isFavorite}
+                          onClick={onFavorite}
+                          className="aria-pressed:bg-transparent aria-pressed:text-[var(--token-actions-ghost-foreground)] hover:aria-pressed:bg-[var(--token-actions-ghost-background-hover)]"
+                        >
+                          <HugeiconsIcon
+                            icon={StarIcon}
+                            strokeWidth={1.75}
+                            className={cn('size-5', isFavorite && 'fill-current [&_path]:fill-current')}
+                          />
+                        </Button>
+                      }
                     />
-                  </Button>
+                    <TooltipContent>{isFavorite ? 'Remove from favorites' : 'Add to favorites'}</TooltipContent>
+                  </Tooltip>
                 ) : null}
 
                 {moreAction ? (
                   <DropdownMenu onOpenChange={onMoreOpenChange}>
-                    <DropdownMenuTrigger
-                      ref={moreTriggerRef}
-                      render={<Button type="button" variant="ghost" size="icon-sm" className="rounded-lg" />}
-                      aria-label="More actions"
-                      title="More actions"
-                      disabled={!moreContent}
-                    >
-                      <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4" />
-                    </DropdownMenuTrigger>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <DropdownMenuTrigger
+                            ref={moreTriggerRef}
+                            render={<Button type="button" variant="ghost" size="icon-sm" />}
+                            aria-label="More actions"
+                            disabled={!moreContent}
+                          >
+                            <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={1.75} className="size-5" />
+                          </DropdownMenuTrigger>
+                        }
+                      />
+                      <TooltipContent>More actions</TooltipContent>
+                    </Tooltip>
                     <DropdownMenuContent align="end" bottomSheet={isMobile} showBackdrop={isMobile} style={isMobile ? { maxHeight: '90vh' } : undefined} className={cn('min-w-48', moreMenuClassName)}>
                       {moreContent}
                     </DropdownMenuContent>

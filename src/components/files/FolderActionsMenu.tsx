@@ -1,29 +1,162 @@
-import { EllipsisHorizontalIcon, FolderArrowDownIcon, PencilSquareIcon, StarIcon as StarOutlineIcon } from '@heroicons/react/24/outline'
-import { Delete02Icon } from '@hugeicons/core-free-icons'
+import { Delete02Icon, Edit02Icon, FolderMoveToIcon, MoreHorizontalIcon, PaintBoardIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { StarIcon as StarSolidIcon } from '@heroicons/react/24/solid'
 import { useState } from 'react'
-import { Dropdown } from '../ui/compat-dropdown'
+import { useIsMobile } from '../../hooks/use-mobile'
+import { Button } from '../ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu'
+import type { FolderStyle, FolderVariant } from '../ui/folder-illustration'
+import { IconWrapper } from '../ui/icon-wrapper'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { MoveItemDialog } from './MoveItemDialog'
 
 import type { MyBookFolder } from '../../types/files'
 import type { RepositoryResult } from '../../database/repositories'
+
+const BASE_FOLDER_COLORS: { style: FolderStyle; label: string }[] = [
+  { style: 'grey', label: 'Grey' },
+  { style: 'yellow', label: 'Yellow' },
+  { style: 'green', label: 'Green' },
+  { style: 'violet', label: 'Violet' },
+  { style: 'blue', label: 'Blue' },
+  { style: 'orange', label: 'Orange' },
+  { style: 'pink', label: 'Pink' },
+  { style: 'red', label: 'Red' },
+]
+
+const FOLDER_COLORS: { value: string; style: FolderStyle; variant: FolderVariant; label: string }[] = [
+  ...BASE_FOLDER_COLORS.map(({ style, label }) => ({
+    value: `${style}:subtle`,
+    style,
+    variant: 'subtle' as const,
+    label,
+  })),
+  ...BASE_FOLDER_COLORS.map(({ style, label }) => ({
+    value: `${style}:strong`,
+    style,
+    variant: 'strong' as const,
+    label: `Dark ${label.toLowerCase()}`,
+  })),
+]
 
 interface FolderActionsMenuProps {
   folderName: string
   folders: MyBookFolder[]
   folderId: string
   currentParentId: string | null
+  folderColor?: FolderStyle
+  folderVariant?: FolderVariant
   isFavorite?: boolean
   onRename: () => void
   onMove: (folderId: string | null) => Promise<RepositoryResult>
   onCreateFolder: (name: string, parentId: string | null) => Promise<RepositoryResult<MyBookFolder>>
   onToggleFavorite?: () => void
+  onChangeColor?: (color: FolderStyle, variant: FolderVariant) => void
   onDelete: () => void
 }
 
-export function FolderActionsMenu({ folderName, folders, folderId, currentParentId, isFavorite = false, onRename, onMove, onCreateFolder, onToggleFavorite, onDelete }: FolderActionsMenuProps) {
-  const FavoriteIcon = isFavorite ? StarSolidIcon : StarOutlineIcon
+interface FolderMenuItemsProps {
+  folderColor?: FolderStyle
+  folderVariant?: FolderVariant
+  isFavorite?: boolean
+  canMove?: boolean
+  onRename: () => void
+  onMove: () => void
+  onToggleFavorite?: () => void
+  onChangeColor?: (color: FolderStyle, variant: FolderVariant) => void
+  onDelete: () => void
+}
+
+export function FolderMenuItems({
+  folderColor = 'grey',
+  folderVariant = 'subtle',
+  canMove = true,
+  onRename,
+  onMove,
+  onChangeColor,
+  onDelete,
+}: FolderMenuItemsProps) {
+  return (
+    <>
+      <DropdownMenuItem
+        leadingIcon={<HugeiconsIcon icon={Edit02Icon} strokeWidth={1.75} className="size-4" />}
+        onClick={onRename}
+      >
+        Rename
+      </DropdownMenuItem>
+      {canMove ? (
+        <DropdownMenuItem
+          leadingIcon={<HugeiconsIcon icon={FolderMoveToIcon} strokeWidth={1.75} className="size-4" />}
+          onClick={onMove}
+        >
+          Move…
+        </DropdownMenuItem>
+      ) : null}
+      {onChangeColor ? (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <IconWrapper size="20" className="shrink-0">
+              <HugeiconsIcon icon={PaintBoardIcon} strokeWidth={1.75} className="size-4" />
+            </IconWrapper>
+            <span className="min-w-0 flex-1 truncate">Folder color</span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="min-w-[176px]">
+            <DropdownMenuRadioGroup
+              value={`${folderColor}:${folderVariant}`}
+              onValueChange={(value) => {
+                const [style, variant] = value.split(':') as [FolderStyle, FolderVariant]
+                onChangeColor(style, variant)
+              }}
+            >
+              {FOLDER_COLORS.map((color) => {
+                const suffix = color.variant === 'strong' ? '-inverse' : ''
+                return (
+                  <DropdownMenuRadioItem
+                    key={color.value}
+                    value={color.value}
+                    leadingIcon={
+                      <span
+                        aria-hidden="true"
+                        className="size-3.5 rounded-full border"
+                        style={{
+                          backgroundColor: `var(--token-folders-${color.style}-inner${suffix})`,
+                          borderColor: `var(--token-folders-${color.style}-outline${suffix})`,
+                        }}
+                      />
+                    }
+                  >
+                    {color.label}
+                  </DropdownMenuRadioItem>
+                )
+              })}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      ) : null}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        variant="destructive"
+        leadingIcon={<HugeiconsIcon icon={Delete02Icon} strokeWidth={1.75} className="size-4" />}
+        onClick={onDelete}
+      >
+        Delete
+      </DropdownMenuItem>
+    </>
+  )
+}
+
+export function FolderActionsMenu({ folderName, folders, folderId, currentParentId, folderColor = 'grey', folderVariant = 'subtle', isFavorite = false, onRename, onMove, onCreateFolder, onToggleFavorite, onChangeColor, onDelete }: FolderActionsMenuProps) {
+  const isMobile = useIsMobile()
   const [isMoveOpen, setIsMoveOpen] = useState(false)
   const descendants = new Set<string>()
   let changed = true
@@ -44,25 +177,39 @@ export function FolderActionsMenu({ folderName, folders, folderId, currentParent
 
   return (
     <>
-      <Dropdown>
-        <Dropdown.Trigger aria-label={`Actions for ${folderName}`} className="flex size-9 items-center justify-center rounded-full text-muted-foreground">
-          <EllipsisHorizontalIcon aria-hidden="true" className="size-4" />
-        </Dropdown.Trigger>
-        <Dropdown.Popover placement="bottom end">
-          <Dropdown.Menu aria-label={`Actions for ${folderName}`} onAction={(key) => {
-            const action = String(key)
-            if (action === 'rename') onRename()
-            else if (action === 'favorite') onToggleFavorite?.()
-            else if (action === 'move') setIsMoveOpen(true)
-            else if (action === 'delete') onDelete()
-          }}>
-            <Dropdown.Item id="rename"><PencilSquareIcon aria-hidden="true" className="size-5" />Rename</Dropdown.Item>
-            {onToggleFavorite ? <Dropdown.Item id="favorite" aria-label={`${isFavorite ? 'Remove from' : 'Add to'} favorites`}><FavoriteIcon aria-hidden="true" className="size-5" />{isFavorite ? 'Remove from favorites' : 'Add to favorites'}</Dropdown.Item> : null}
-            <Dropdown.Item id="move"><FolderArrowDownIcon aria-hidden="true" className="size-5" />Move…</Dropdown.Item>
-            <Dropdown.Item id="delete" variant="danger"><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} className="size-5" />Delete</Dropdown.Item>
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Actions for ${folderName}`}
+                  />
+                }
+              >
+                <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={1.75} className="size-5" />
+              </DropdownMenuTrigger>
+            }
+          />
+          <TooltipContent>More actions</TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent align="end" bottomSheet={isMobile} showBackdrop={isMobile}>
+          <FolderMenuItems
+            folderColor={folderColor}
+            folderVariant={folderVariant}
+            isFavorite={isFavorite}
+            onRename={onRename}
+            onMove={() => setIsMoveOpen(true)}
+            onToggleFavorite={onToggleFavorite}
+            onChangeColor={onChangeColor}
+            onDelete={onDelete}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
       <MoveItemDialog
         isOpen={isMoveOpen}
         itemKind="folder"

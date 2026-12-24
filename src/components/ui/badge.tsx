@@ -63,7 +63,7 @@ const badgeVariants = cva(
     "rounded-[var(--token-dimension-radius-rounded)] border border-solid border-transparent",
     "font-[family-name:var(--token-typography-font-family-primary)] font-[number:var(--token-typography-font-weight-medium)] tracking-[var(--token-typography-letter-spacing-normal)] whitespace-nowrap antialiased",
     "transition-all",
-    "focus-visible:border-[var(--token-focus-ring-brand)] focus-visible:ring-2 focus-visible:ring-[var(--token-focus-ring-brand)]/50 focus-visible:outline-none",
+    "focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)] focus-visible:outline-none",
     "aria-invalid:border-[var(--token-colors-border-destructive-strong)] aria-invalid:ring-2 aria-invalid:ring-[var(--token-focus-ring-destructive)]",
     "[&>svg]:pointer-events-none",
   ].join(" "),
@@ -125,7 +125,7 @@ const badgeVariants = cva(
         variant: "outline",
         emphasis: "subtle",
         className:
-          "bg-[var(--token-feedback-neutral-background)] border-[var(--token-feedback-neutral-border)] text-[var(--token-feedback-neutral-foreground)] [a]:hover:bg-[var(--token-actions-ghost-background-hover)]",
+          "bg-[var(--token-feedback-neutral-background)] border-[var(--token-feedback-neutral-border)] text-[var(--token-feedback-neutral-foreground-subtle)] [a]:hover:bg-[var(--token-actions-ghost-background-hover)]",
       },
       {
         variant: "ghost",
@@ -137,7 +137,7 @@ const badgeVariants = cva(
         variant: "ghost",
         emphasis: "subtle",
         className:
-          "text-[var(--token-feedback-neutral-foreground)] [a]:hover:bg-[var(--token-actions-ghost-background-hover)]",
+          "text-[var(--token-feedback-neutral-foreground-subtle)] [a]:hover:bg-[var(--token-actions-ghost-background-hover)]",
       },
       {
         variant: "link",

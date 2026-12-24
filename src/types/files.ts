@@ -1,3 +1,5 @@
+import type { FolderStyle, FolderVariant } from '../components/ui/folder-illustration'
+
 export type FileType = 'document' | 'spreadsheet'
 export type WorkspaceType = 'local' | 'drive'
 export type SyncStatus = 'local' | 'pending' | 'backing-up' | 'backed-up' | 'failed' | 'offline'
@@ -64,6 +66,8 @@ export interface MyBookFolder {
   isDeleted: boolean
   isFavorite?: boolean
   favoriteSyncedAt?: string | null
+  color?: FolderStyle
+  colorVariant?: FolderVariant
 }
 
 export type SyncEntityType = 'file' | 'folder'

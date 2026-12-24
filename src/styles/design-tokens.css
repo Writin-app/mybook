@@ -2,29 +2,29 @@
 
 :root {
 
-  --token-graphite-neutral-0: #FFFFFF;
+  --token-neutral-0: #FFFFFF;
 
-  --token-graphite-neutral-50: #F7F8FA;
+  --token-neutral-50: #FAFAFA;
 
-  --token-graphite-neutral-100: #ECEEF3;
+  --token-neutral-100: #F5F5F5;
 
-  --token-graphite-neutral-200: #DDE0E8;
+  --token-neutral-200: #E6E6E6;
 
-  --token-graphite-neutral-300: #BEC2CE;
+  --token-neutral-300: #D6D6D6;
 
-  --token-graphite-neutral-400: #969BAA;
+  --token-neutral-400: #A5A5A5;
 
-  --token-graphite-neutral-500: #6C7180;
+  --token-neutral-500: #767676;
 
-  --token-graphite-neutral-600: #535866;
+  --token-neutral-600: #575757;
 
-  --token-graphite-neutral-700: #414550;
+  --token-neutral-700: #434343;
 
-  --token-graphite-neutral-800: #30343E;
+  --token-neutral-800: #292929;
 
-  --token-graphite-neutral-900: #20232B;
+  --token-neutral-900: #1A1A1A;
 
-  --token-graphite-neutral-950: #111318;
+  --token-neutral-950: #000000;
 
   --token-blue-50: #EDF9FF;
 
@@ -318,29 +318,53 @@
 
   --token-opacity-100: 1;
 
-  --token-neutral-50: #FAFAFA;
+  --token-graphite-neutral-0: #FFFFFF;
 
-  --token-neutral-100: #F5F5F5;
+  --token-graphite-neutral-50: #F7F8FA;
 
-  --token-neutral-200: #E6E6E6;
+  --token-graphite-neutral-100: #ECEEF3;
 
-  --token-neutral-300: #D6D6D6;
+  --token-graphite-neutral-200: #DDE0E8;
 
-  --token-neutral-400: #A5A5A5;
+  --token-graphite-neutral-300: #BEC2CE;
 
-  --token-neutral-500: #767676;
+  --token-graphite-neutral-400: #969BAA;
 
-  --token-neutral-600: #575757;
+  --token-graphite-neutral-500: #6C7180;
 
-  --token-neutral-700: #434343;
+  --token-graphite-neutral-600: #535866;
 
-  --token-neutral-800: #292929;
+  --token-graphite-neutral-700: #414550;
 
-  --token-neutral-900: #1A1A1A;
+  --token-graphite-neutral-800: #30343E;
 
-  --token-neutral-950: #000000;
+  --token-graphite-neutral-900: #20232B;
 
-  --token-neutral-white: #FFFFFF;
+  --token-graphite-neutral-950: #111318;
+
+  --token-graphite-neutral-0: var(--token-neutral-0);
+
+  --token-graphite-neutral-50: var(--token-neutral-50);
+
+  --token-graphite-neutral-100: var(--token-neutral-100);
+
+  --token-graphite-neutral-200: var(--token-neutral-200);
+
+  --token-graphite-neutral-300: var(--token-neutral-300);
+
+  --token-graphite-neutral-400: var(--token-neutral-400);
+
+  --token-graphite-neutral-500: var(--token-neutral-500);
+
+  --token-graphite-neutral-600: var(--token-neutral-600);
+
+  --token-graphite-neutral-700: var(--token-neutral-700);
+
+  --token-graphite-neutral-800: var(--token-neutral-800);
+
+  --token-graphite-neutral-900: var(--token-neutral-900);
+
+  --token-graphite-neutral-950: var(--token-neutral-950);
 
   --token-typography-font-family-primary: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
 
@@ -596,67 +620,69 @@
 
   --token-border-width-standalone-64: 3px;
 
-  --token-colors-background-default: #FFFFFF;
+  --token-colors-background-canvas: #FFFFFF;
 
-  --token-colors-background-neutral: #BEC2CE;
+  --token-colors-background-surface: #FAFAFA;
 
-  --token-colors-background-subtle: #DDE0E8;
+  --token-colors-background-soft: #F5F5F5;
 
-  --token-colors-background-muted: #ECEEF3;
+  --token-colors-background-subtle: #E6E6E6;
 
-  --token-colors-background-quiet: #F7F8FA;
+  --token-colors-background-muted: #D6D6D6;
 
-  --token-colors-background-default-inverse: #20232B;
+  --token-colors-background-strong: #A5A5A5;
 
-  --token-colors-background-neutral-inverse: #30343E;
+  --token-colors-background-canvas-inverse: #000000;
 
-  --token-colors-background-subtle-inverse: #414550;
+  --token-colors-background-surface-inverse: #1A1A1A;
 
-  --token-colors-background-muted-inverse: #535866;
+  --token-colors-background-soft-inverse: #292929;
 
-  --token-colors-background-quiet-inverse: #6C7180;
+  --token-colors-background-subtle-inverse: #434343;
+
+  --token-colors-background-muted-inverse: #575757;
+
+  --token-colors-background-strong-inverse: #D6D6D6;
 
   --token-colors-background-accent: #0473EB;
 
   --token-colors-background-positive-strong: #1C824C;
 
-  --token-colors-background-positive-muted: #BEF4D6;
+  --token-colors-background-positive-subtle: #BEF4D6;
 
-  --token-colors-background-positive-quiet: #F1FCF5;
+  --token-colors-background-positive-surface: #F1FCF5;
 
   --token-colors-background-destructive-strong: #C6120F;
 
-  --token-colors-background-destructive-muted: #FFC7C6;
+  --token-colors-background-destructive-subtle: #FFC7C6;
 
-  --token-colors-background-destructive-quiet: #FFF1F1;
+  --token-colors-background-destructive-surface: #FFF1F1;
 
   --token-colors-background-attention-strong: #FDB812;
 
-  --token-colors-background-attention-muted: #FFE689;
+  --token-colors-background-attention-subtle: #FFE689;
 
-  --token-colors-background-attention-quiet: #FEFAE8;
+  --token-colors-background-attention-surface: #FEFAE8;
 
   --token-colors-background-assistive-strong: #9F31E8;
 
-  --token-colors-background-assistive-muted: #ECD5FF;
+  --token-colors-background-assistive-subtle: #ECD5FF;
 
-  --token-colors-background-assistive-quiet: #FBF5FF;
+  --token-colors-background-assistive-surface: #FBF5FF;
 
   --token-colors-background-informative-strong: #0A5EC4;
 
-  --token-colors-background-informative-muted: #B5E6FF;
+  --token-colors-background-informative-subtle: #B5E6FF;
 
-  --token-colors-background-informative-quiet: #EDF9FF;
+  --token-colors-background-informative-surface: #EDF9FF;
 
-  --token-colors-border-primary: #DDE0E8;
+  --token-colors-border-default: #D6D6D6;
 
-  --token-colors-border-secondary: #BEC2CE;
+  --token-colors-border-subtle: #E6E6E6;
 
-  --token-colors-border-elevated: #969BAA;
+  --token-colors-border-muted: #A5A5A5;
 
-  --token-colors-border-muted: #ECEEF3;
-
-  --token-colors-border-quiet: #F7F8FA;
+  --token-colors-border-strong: #767676;
 
   --token-colors-border-positive: #1C824C;
 
@@ -664,7 +690,7 @@
 
   --token-colors-border-positive-muted: #51D78F;
 
-  --token-colors-border-positive-quiet: #BEF4D6;
+  --token-colors-border-positive-subtle: #BEF4D6;
 
   --token-colors-border-destructive: #C6120F;
 
@@ -672,7 +698,7 @@
 
   --token-colors-border-destructive-muted: #FF6866;
 
-  --token-colors-border-destructive-quiet: #FFC7C6;
+  --token-colors-border-destructive-subtle: #FFC7C6;
 
   --token-colors-border-attention: #EC9F06;
 
@@ -680,7 +706,7 @@
 
   --token-colors-border-attention-muted: #FDB812;
 
-  --token-colors-border-attention-quiet: #FFE689;
+  --token-colors-border-attention-subtle: #FFE689;
 
   --token-colors-border-assistive: #8B24CC;
 
@@ -688,7 +714,7 @@
 
   --token-colors-border-assistive-muted: #C985FB;
 
-  --token-colors-border-assistive-quiet: #ECD5FF;
+  --token-colors-border-assistive-subtle: #ECD5FF;
 
   --token-colors-border-informative: #0473EB;
 
@@ -696,75 +722,75 @@
 
   --token-colors-border-informative-muted: #48C2FF;
 
-  --token-colors-border-informative-quiet: #B5E6FF;
+  --token-colors-border-informative-subtle: #B5E6FF;
 
-  --token-colors-foreground-primary: #20232B;
+  --token-colors-foreground-primary: #1A1A1A;
 
-  --token-colors-foreground-secondary: #414550;
+  --token-colors-foreground-secondary: #434343;
 
-  --token-colors-foreground-elevated: #969BAA;
+  --token-colors-foreground-tertiary: #767676;
 
-  --token-colors-foreground-muted: #BEC2CE;
+  --token-colors-foreground-muted: #A5A5A5;
 
-  --token-colors-foreground-quiet: #DDE0E8;
+  --token-colors-foreground-subtle: #E6E6E6;
 
   --token-colors-foreground-positive-strong: #072C1A;
 
   --token-colors-foreground-positive-muted: #1C824C;
 
-  --token-colors-foreground-positive-quiet: #F1FCF5;
+  --token-colors-foreground-positive-subtle: #F1FCF5;
 
   --token-colors-foreground-destructive-strong: #4A0605;
 
   --token-colors-foreground-destructive-muted: #C6120F;
 
-  --token-colors-foreground-destructive-quiet: #FFF1F1;
+  --token-colors-foreground-destructive-subtle: #FFF1F1;
 
   --token-colors-foreground-attention-strong: #431A05;
 
   --token-colors-foreground-attention-muted: #86420D;
 
-  --token-colors-foreground-attention-quiet: #FEFAE8;
+  --token-colors-foreground-attention-subtle: #FEFAE8;
 
   --token-colors-foreground-assistive-strong: #420863;
 
   --token-colors-foreground-assistive-muted: #8B24CC;
 
-  --token-colors-foreground-assistive-quiet: #FBF5FF;
+  --token-colors-foreground-assistive-subtle: #FBF5FF;
 
   --token-colors-foreground-informative-strong: #0E315D;
 
   --token-colors-foreground-informative-muted: #0473EB;
 
-  --token-colors-foreground-informative-quiet: #EDF9FF;
+  --token-colors-foreground-informative-subtle: #EDF9FF;
 
   --token-colors-foreground-primary-inverse: #FFFFFF;
 
-  --token-colors-foreground-secondary-inverse: #ECEEF3;
+  --token-colors-foreground-secondary-inverse: #F5F5F5;
 
-  --token-colors-foreground-elevated-inverse: #DDE0E8;
+  --token-colors-foreground-tertiary-inverse: #E6E6E6;
 
-  --token-colors-foreground-muted-inverse: #BEC2CE;
+  --token-colors-foreground-muted-inverse: #D6D6D6;
 
-  --token-colors-foreground-quiet-inverse: #969BAA;
+  --token-colors-foreground-subtle-inverse: #A5A5A5;
 
-  --token-folders-grey-outer: #F7F8FA;
+  --token-folders-grey-outer: var(--token-graphite-neutral-200);
 
-  --token-folders-grey-inner: #DDE0E8;
+  --token-folders-grey-inner: var(--token-graphite-neutral-300);
 
-  --token-folders-grey-outline: #BEC2CE;
+  --token-folders-grey-outline: var(--token-graphite-neutral-400);
 
-  --token-folders-grey-files: #FFFFFF;
+  --token-folders-grey-files: var(--token-graphite-neutral-0);
 
   --token-folders-grey-foreground-primary: var(--token-colors-foreground-primary);
 
   --token-folders-grey-foreground-secondary: var(--token-colors-foreground-primary);
 
-  --token-folders-grey-outer-inverse: #BEC2CE;
+  --token-folders-grey-outer-inverse: #D6D6D6;
 
-  --token-folders-grey-inner-inverse: #969BAA;
+  --token-folders-grey-inner-inverse: #A5A5A5;
 
-  --token-folders-grey-outline-inverse: #6C7180;
+  --token-folders-grey-outline-inverse: #767676;
 
   --token-folders-grey-files-inverse: #FFFFFF;
 
@@ -948,27 +974,25 @@
 
   --token-actions-primary-foreground: var(--token-colors-foreground-primary-inverse);
 
-  --token-actions-secondary-background: var(--token-colors-background-quiet);
+  --token-actions-secondary-background: var(--token-colors-background-soft);
 
-  --token-actions-secondary-background-hover: #DDE0E8;
+  --token-actions-secondary-background-hover: var(--token-colors-background-subtle);
 
-  --token-actions-secondary-background-active: #DDE0E8;
+  --token-actions-secondary-background-pressed: var(--token-colors-background-muted);
 
-  --token-actions-secondary-background-pressed: #969BAA;
-
-  --token-actions-secondary-background-selected: #414550;
+  --token-actions-secondary-background-active: var(--token-colors-background-soft-inverse);
 
   --token-actions-secondary-foreground: var(--token-colors-foreground-primary);
 
   --token-actions-secondary-foreground-pressed: var(--token-colors-foreground-primary);
 
-  --token-actions-secondary-foreground-selected: var(--token-colors-foreground-primary-inverse);
+  --token-actions-secondary-foreground-active: var(--token-colors-foreground-primary-inverse);
 
-  --token-actions-disabled-background: var(--token-colors-background-quiet);
+  --token-actions-disabled-background: var(--token-colors-background-soft);
 
   --token-actions-disabled-foreground: var(--token-colors-foreground-muted);
 
-  --token-actions-disabled-border: var(--token-colors-border-muted);
+  --token-actions-disabled-border: var(--token-colors-border-subtle);
 
   --token-actions-destructive-background: var(--token-colors-background-destructive-strong);
 
@@ -986,39 +1010,35 @@
 
   --token-actions-assist-foreground: var(--token-colors-foreground-primary-inverse);
 
-  --token-actions-outline-background: var(--token-colors-background-default);
+  --token-actions-outline-background: var(--token-colors-background-canvas);
 
-  --token-actions-outline-background-hover: #DDE0E8;
+  --token-actions-outline-background-hover: var(--token-colors-background-subtle);
 
-  --token-actions-outline-background-active: #DDE0E8;
+  --token-actions-outline-background-pressed: var(--token-colors-background-muted);
 
-  --token-actions-outline-background-pressed: #969BAA;
+  --token-actions-outline-background-active: var(--token-colors-background-strong);
 
-  --token-actions-outline-background-selected: #414550;
-
-  --token-actions-outline-border: var(--token-colors-border-primary);
+  --token-actions-outline-border: var(--token-colors-border-default);
 
   --token-actions-outline-foreground: var(--token-colors-foreground-primary);
 
   --token-actions-outline-foreground-pressed: var(--token-colors-foreground-primary);
 
-  --token-actions-outline-foreground-selected: var(--token-colors-foreground-primary-inverse);
+  --token-actions-outline-foreground-active: var(--token-colors-foreground-primary-inverse);
 
   --token-actions-ghost-background: #FFFFFF00;
 
-  --token-actions-ghost-background-hover: #DDE0E8;
+  --token-actions-ghost-background-hover: var(--token-colors-background-subtle);
 
-  --token-actions-ghost-background-active: #DDE0E8;
+  --token-actions-ghost-background-pressed: var(--token-colors-background-muted);
 
-  --token-actions-ghost-background-pressed: #969BAA;
-
-  --token-actions-ghost-background-selected: #414550;
+  --token-actions-ghost-background-active: var(--token-colors-background-strong);
 
   --token-actions-ghost-foreground: var(--token-colors-foreground-primary);
 
   --token-actions-ghost-foreground-pressed: var(--token-colors-foreground-primary);
 
-  --token-actions-ghost-foreground-selected: var(--token-colors-foreground-primary-inverse);
+  --token-actions-ghost-foreground-active: var(--token-colors-foreground-primary-inverse);
 
   --token-actions-primary-link-foreground: var(--token-colors-foreground-informative-muted);
 
@@ -1038,7 +1058,7 @@
 
   --token-actions-destructive-link-foreground-pressed: #871715;
 
-  --token-feedback-neutral-background: var(--token-colors-background-quiet);
+  --token-feedback-neutral-background: var(--token-colors-background-surface);
 
   --token-feedback-neutral-foreground: var(--token-colors-foreground-primary);
 
@@ -1046,21 +1066,21 @@
 
   --token-feedback-neutral-border: var(--token-colors-border-muted);
 
-  --token-feedback-neutral-background-inverse: var(--token-colors-background-default-inverse);
+  --token-feedback-neutral-background-inverse: var(--token-colors-background-canvas-inverse);
 
   --token-feedback-neutral-foreground-inverse: var(--token-colors-foreground-primary-inverse);
 
   --token-feedback-neutral-foreground-subtle-inverse: var(--token-colors-foreground-secondary-inverse);
 
-  --token-feedback-neutral-status: #DDE0E8;
+  --token-feedback-neutral-status: #E6E6E6;
 
-  --token-feedback-info-background: var(--token-colors-background-informative-quiet);
+  --token-feedback-info-background: var(--token-colors-background-informative-surface);
 
   --token-feedback-info-foreground: var(--token-colors-foreground-informative-muted);
 
   --token-feedback-info-foreground-subtle: var(--token-colors-foreground-informative-strong);
 
-  --token-feedback-info-border: var(--token-colors-border-informative-quiet);
+  --token-feedback-info-border: var(--token-colors-border-informative-subtle);
 
   --token-feedback-info-background-inverse: var(--token-colors-background-accent);
 
@@ -1070,13 +1090,13 @@
 
   --token-feedback-info-status: #0473EB;
 
-  --token-feedback-positive-background: var(--token-colors-background-positive-quiet);
+  --token-feedback-positive-background: var(--token-colors-background-positive-surface);
 
   --token-feedback-positive-foreground: var(--token-colors-foreground-positive-muted);
 
   --token-feedback-positive-foreground-subtle: var(--token-colors-foreground-positive-strong);
 
-  --token-feedback-positive-border: var(--token-colors-border-positive-quiet);
+  --token-feedback-positive-border: var(--token-colors-border-positive-subtle);
 
   --token-feedback-positive-background-inverse: var(--token-colors-background-positive-strong);
 
@@ -1086,13 +1106,13 @@
 
   --token-feedback-positive-status: #1C824C;
 
-  --token-feedback-attention-background: var(--token-colors-background-attention-quiet);
+  --token-feedback-attention-background: var(--token-colors-background-attention-surface);
 
   --token-feedback-attention-foreground: var(--token-colors-foreground-attention-muted);
 
   --token-feedback-attention-foreground-subtle: var(--token-colors-foreground-attention-strong);
 
-  --token-feedback-attention-border: var(--token-colors-border-attention-quiet);
+  --token-feedback-attention-border: var(--token-colors-border-attention-subtle);
 
   --token-feedback-attention-background-inverse: var(--token-colors-background-attention-strong);
 
@@ -1102,13 +1122,13 @@
 
   --token-feedback-attention-status: #FDB812;
 
-  --token-feedback-destructive-background: var(--token-colors-background-destructive-quiet);
+  --token-feedback-destructive-background: var(--token-colors-background-destructive-surface);
 
   --token-feedback-destructive-foreground: var(--token-colors-foreground-destructive-muted);
 
   --token-feedback-destructive-foreground-subtle: var(--token-colors-foreground-destructive-strong);
 
-  --token-feedback-destructive-border: var(--token-colors-border-destructive-quiet);
+  --token-feedback-destructive-border: var(--token-colors-border-destructive-subtle);
 
   --token-feedback-destructive-background-inverse: var(--token-colors-background-destructive-strong);
 
@@ -1118,13 +1138,13 @@
 
   --token-feedback-destructive-status: #C6120F;
 
-  --token-feedback-assistive-background: var(--token-colors-background-assistive-quiet);
+  --token-feedback-assistive-background: var(--token-colors-background-assistive-surface);
 
   --token-feedback-assistive-foreground: var(--token-colors-foreground-assistive-muted);
 
   --token-feedback-assistive-foreground-subtle: var(--token-colors-foreground-assistive-strong);
 
-  --token-feedback-assistive-border: var(--token-colors-border-assistive-quiet);
+  --token-feedback-assistive-border: var(--token-colors-border-assistive-subtle);
 
   --token-feedback-assistive-background-inverse: var(--token-colors-background-assistive-strong);
 
@@ -1134,37 +1154,37 @@
 
   --token-feedback-assistive-status: #8B24CC;
 
-  --token-overlay-background-primary: var(--token-colors-background-default);
+  --token-overlay-background-primary: var(--token-colors-background-canvas);
 
-  --token-overlay-background-secondary: var(--token-colors-background-quiet);
+  --token-overlay-background-secondary: var(--token-colors-background-surface);
 
   --token-overlay-foreground-primary: var(--token-colors-foreground-primary);
 
   --token-overlay-foreground-secondary: var(--token-colors-foreground-secondary);
 
-  --token-overlay-border-primary: var(--token-colors-border-muted);
+  --token-overlay-border-primary: var(--token-colors-border-default);
 
-  --token-overlay-border-secondary: var(--token-colors-border-primary);
+  --token-overlay-border-secondary: var(--token-colors-border-subtle);
 
-  --token-overlay-backdrop-overlay-backdrop-1: #11131833;
+  --token-overlay-backdrop-overlay-backdrop-1: #00000033;
 
-  --token-overlay-backdrop-overlay-backdrop-2: #1113184d;
+  --token-overlay-backdrop-overlay-backdrop-2: #0000004d;
 
-  --token-overlay-backdrop-overlay-backdrop-3: #11131866;
+  --token-overlay-backdrop-overlay-backdrop-3: #00000066;
 
   --token-overlay-backdrop-primary-overlay-backdrop: #0473EB33;
 
-  --token-overlay-backdrop-overlay-backdrop-4: #11131880;
+  --token-overlay-backdrop-overlay-backdrop-4: #00000080;
 
-  --token-overlay-backdrop-overlay-backdrop-5: #11131899;
+  --token-overlay-backdrop-overlay-backdrop-5: #00000099;
 
-  --token-overlay-backdrop-overlay-backdrop-light: #6C71800d;
+  --token-overlay-backdrop-overlay-backdrop-light: #7676760d;
 
-  --token-overlay-backdrop-ambient: #1113181a;
+  --token-overlay-backdrop-ambient: #0000001a;
 
-  --token-overlay-backdrop-contact: #1113180d;
+  --token-overlay-backdrop-contact: #0000000d;
 
-  --token-overlay-backdrop-edge: #1113180d;
+  --token-overlay-backdrop-edge: #0000000d;
 
   --token-focus-ring-default-inner: #48C2FF;
 
@@ -1184,165 +1204,30 @@
 
   --token-focus-ring-radius: 8px;
 
-  --token-shadows-reseting-md-offset-x: 0px;
-
-  --token-shadows-reseting-md-offset-y: 3px;
-
-  --token-shadows-reseting-md-blur: 6px;
-
-  --token-shadows-reseting-md-spread: 0px;
-
-  --token-shadows-reseting-md-color: #20232B1a;
-
-  --token-shadows-reseting-sm-offset-x: 0px;
-
-  --token-shadows-reseting-sm-offset-y: 1px;
-
-  --token-shadows-reseting-sm-blur: 3px;
-
-  --token-shadows-reseting-sm-spread: 0px;
-
-  --token-shadows-reseting-sm-color: #20232B1a;
-
-  --token-shadows-reseting-xs-offset-x: 0px;
-
-  --token-shadows-reseting-xs-offset-y: 1px;
-
-  --token-shadows-reseting-xs-blur: 0px;
-
-  --token-shadows-reseting-xs-spread: 0px;
-
-  --token-shadows-reseting-xs-color: #20232B14;
-
-  --token-shadows-floating-xl-1-offset-x: 0px;
-
-  --token-shadows-floating-xl-1-offset-y: 0px;
-
-  --token-shadows-floating-xl-1-blur: 0px;
-
-  --token-shadows-floating-xl-1-spread: 1px;
-
-  --token-shadows-floating-xl-1-color: #BEC2CE80;
-
-  --token-shadows-floating-xl-2-offset-x: 0px;
-
-  --token-shadows-floating-xl-2-offset-y: 56px;
-
-  --token-shadows-floating-xl-2-blur: 112px;
-
-  --token-shadows-floating-xl-2-spread: 0px;
-
-  --token-shadows-floating-xl-2-color: #30343E52;
-
-  --token-shadows-floating-lg-1-offset-x: 0px;
-
-  --token-shadows-floating-lg-1-offset-y: 0px;
-
-  --token-shadows-floating-lg-1-blur: 0px;
-
-  --token-shadows-floating-lg-1-spread: 1px;
-
-  --token-shadows-floating-lg-1-color: #ECEEF380;
-
-  --token-shadows-floating-lg-2-offset-x: 0px;
-
-  --token-shadows-floating-lg-2-offset-y: 40px;
-
-  --token-shadows-floating-lg-2-blur: 80px;
-
-  --token-shadows-floating-lg-2-spread: 0px;
-
-  --token-shadows-floating-lg-2-color: #5358663d;
-
-  --token-shadows-floating-md-1-offset-x: 0px;
-
-  --token-shadows-floating-md-1-offset-y: 0px;
-
-  --token-shadows-floating-md-1-blur: 0px;
-
-  --token-shadows-floating-md-1-spread: 1px;
-
-  --token-shadows-floating-md-1-color: #ECEEF380;
-
-  --token-shadows-floating-md-2-offset-x: 0px;
-
-  --token-shadows-floating-md-2-offset-y: 8px;
-
-  --token-shadows-floating-md-2-blur: 16px;
-
-  --token-shadows-floating-md-2-spread: -4px;
-
-  --token-shadows-floating-md-2-color: #53586614;
-
-  --token-shadows-floating-md-3-offset-x: 0px;
-
-  --token-shadows-floating-md-3-offset-y: 4px;
-
-  --token-shadows-floating-md-3-blur: 32px;
-
-  --token-shadows-floating-md-3-spread: -4px;
-
-  --token-shadows-floating-md-3-color: #53586614;
-
-  --token-shadows-floating-md-4-offset-x: 0px;
-
-  --token-shadows-floating-md-4-offset-y: 24px;
-
-  --token-shadows-floating-md-4-blur: 48px;
-
-  --token-shadows-floating-md-4-spread: -12px;
-
-  --token-shadows-floating-md-4-color: #53586614;
-
-  --token-shadows-floating-md-5-offset-x: 0px;
-
-  --token-shadows-floating-md-5-offset-y: 48px;
-
-  --token-shadows-floating-md-5-blur: 96px;
-
-  --token-shadows-floating-md-5-spread: -24px;
-
-  --token-shadows-floating-md-5-color: #30343E14;
-
-  --token-shadows-floating-sm-1-offset-x: 0px;
-
-  --token-shadows-floating-sm-1-offset-y: 0px;
-
-  --token-shadows-floating-sm-1-blur: 0px;
-
-  --token-shadows-floating-sm-1-spread: 1px;
-
-  --token-shadows-floating-sm-1-color: #DDE0E880;
-
-  --token-shadows-floating-sm-2-offset-x: 0px;
-
-  --token-shadows-floating-sm-2-offset-y: 6px;
-
-  --token-shadows-floating-sm-2-blur: 12px;
-
-  --token-shadows-floating-sm-2-spread: -3px;
-
-  --token-shadows-floating-sm-2-color: #4145500a;
-
-  --token-shadows-floating-sm-3-offset-x: 0px;
-
-  --token-shadows-floating-sm-3-offset-y: 6px;
-
-  --token-shadows-floating-sm-3-blur: 18px;
-
-  --token-shadows-floating-sm-3-spread: 0px;
-
-  --token-shadows-floating-sm-3-color: #41455014;
-
-  --background: var(--token-colors-background-default);
+  --token-shadow-button-primary: 0 1px 2px 0 rgba(26, 26, 26, 0.16);
+  --token-shadow-button-secondary: 0 1px 2px 0 rgba(26, 26, 26, 0.06);
+  --token-shadow-button-success: 0 1px 2px 0 rgba(16, 128, 67, 0.22);
+  --token-shadow-button-warning: 0 1px 2px 0 rgba(180, 105, 0, 0.22);
+  --token-shadow-button-destructive: 0 1px 2px 0 rgba(198, 18, 15, 0.22);
+
+  --token-shadow-resting-xs: 0 1px 0 0 rgba(26, 26, 26, 0.08);
+  --token-shadow-resting-sm: 0 1px 3px 0 rgba(26, 26, 26, 0.1), 0 1px 2px -1px rgba(26, 26, 26, 0.06);
+  --token-shadow-resting-md: 0 3px 6px -1px rgba(26, 26, 26, 0.1), 0 2px 4px -2px rgba(26, 26, 26, 0.06);
+
+  --token-shadow-floating-sm: 0 2px 2px 0 var(--token-overlay-backdrop-contact), 0 4px 4px 0 var(--token-overlay-backdrop-ambient);
+  --token-shadow-floating-md: 0 4px 8px -2px var(--token-overlay-backdrop-contact), 0 12px 24px -4px var(--token-overlay-backdrop-ambient);
+  --token-shadow-floating-lg: 0 8px 16px -4px var(--token-overlay-backdrop-contact), 0 24px 48px -8px var(--token-overlay-backdrop-ambient);
+  --token-shadow-floating-xl: 0 16px 32px -6px var(--token-overlay-backdrop-contact), 0 40px 80px -12px var(--token-overlay-backdrop-ambient);
+
+  --background: var(--token-colors-background-canvas);
 
   --foreground: var(--token-colors-foreground-primary);
 
-  --card: var(--token-colors-background-default);
+  --card: var(--token-colors-background-canvas);
 
   --card-foreground: var(--token-colors-foreground-primary);
 
-  --popover: var(--token-colors-background-default);
+  --popover: var(--token-colors-background-canvas);
 
   --popover-foreground: var(--token-colors-foreground-primary);
 
@@ -1354,7 +1239,7 @@
 
   --secondary-foreground: var(--token-colors-foreground-primary);
 
-  --muted: var(--token-colors-background-quiet);
+  --muted: var(--token-colors-background-surface);
 
   --muted-foreground: var(--token-colors-foreground-secondary);
 
@@ -1366,13 +1251,13 @@
 
   --destructive-foreground: var(--token-actions-destructive-foreground);
 
-  --border: var(--token-colors-border-primary);
+  --border: var(--token-colors-border-default);
 
-  --input: var(--token-colors-border-secondary);
+  --input: var(--token-colors-border-subtle);
 
   --ring: var(--token-focus-ring-default-inner);
 
-  --sidebar: var(--token-colors-background-default);
+  --sidebar: var(--token-colors-background-canvas);
 
   --sidebar-foreground: var(--token-colors-foreground-primary);
 
@@ -1380,19 +1265,19 @@
 
   --sidebar-primary-foreground: var(--token-actions-primary-foreground);
 
-  --sidebar-accent: var(--token-colors-background-quiet);
+  --sidebar-accent: var(--token-colors-background-surface);
 
   --sidebar-accent-foreground: var(--token-colors-foreground-primary);
 
-  --sidebar-border: var(--token-colors-border-primary);
+  --sidebar-border: var(--token-colors-border-default);
 
   --sidebar-ring: var(--token-focus-ring-default-inner);
 
-  --app-border: var(--token-colors-border-primary);
+  --app-border: var(--token-colors-border-default);
 
-  --app-surface: var(--token-colors-background-default);
+  --app-surface: var(--token-colors-background-canvas);
 
-  --app-subtle: var(--token-colors-background-quiet);
+  --app-subtle: var(--token-colors-background-surface);
 
   --focus-ring: var(--token-focus-ring-brand);
 
@@ -1401,6 +1286,36 @@
   --radius-surface: var(--token-dimension-radius-12);
 
   --radius-dialog: var(--token-dimension-radius-16);
+
+  --token-colors-background-default: var(--token-colors-background-canvas);
+
+  --token-colors-background-default-inverse: var(--token-colors-background-canvas-inverse);
+
+  --token-colors-background-quiet: var(--token-colors-background-surface);
+
+  --token-colors-background-informative-quiet: var(--token-colors-background-informative-surface);
+
+  --token-colors-border-primary: var(--token-colors-border-default);
+
+  --token-colors-border-secondary: var(--token-colors-border-subtle);
+
+  --token-colors-border-elevated: var(--token-colors-border-muted);
+
+  --token-colors-foreground-elevated: var(--token-colors-foreground-tertiary);
+
+  --token-colors-foreground-quiet: var(--token-colors-foreground-subtle);
+
+  --token-actions-outline-background-selected: var(--token-actions-outline-background-active);
+
+  --token-actions-outline-foreground-selected: var(--token-actions-outline-foreground-active);
+
+  --token-actions-secondary-background-selected: var(--token-actions-secondary-background-active);
+
+  --token-actions-secondary-foreground-selected: var(--token-actions-secondary-foreground-active);
+
+  --token-actions-ghost-background-selected: var(--token-actions-ghost-background-active);
+
+  --token-actions-ghost-foreground-selected: var(--token-actions-ghost-foreground-active);
 
   --chart-1: var(--token-blue-300);
 
@@ -1417,94 +1332,95 @@
 }
 
 .dark, [data-theme="dark"] {
-  --token-colors-background-default: #111318;
-  --token-colors-background-neutral: #30343E;
-  --token-colors-background-subtle: #414550;
-  --token-colors-background-muted: #535866;
-  --token-colors-background-quiet: #20232B;
-  --token-colors-background-default-inverse: #FFFFFF;
-  --token-colors-background-neutral-inverse: #F7F8FA;
-  --token-colors-background-subtle-inverse: #ECEEF3;
-  --token-colors-background-muted-inverse: #DDE0E8;
-  --token-colors-background-quiet-inverse: #BEC2CE;
+  --token-colors-background-canvas: #000000;
+  --token-colors-background-surface: #1A1A1A;
+  --token-colors-background-soft: #292929;
+  --token-colors-background-subtle: #434343;
+  --token-colors-background-muted: #575757;
+  --token-colors-background-strong: #767676;
+  --token-colors-background-canvas-inverse: #FFFFFF;
+  --token-colors-background-surface-inverse: #FAFAFA;
+  --token-colors-background-soft-inverse: #F5F5F5;
+  --token-colors-background-subtle-inverse: #E6E6E6;
+  --token-colors-background-muted-inverse: #D6D6D6;
+  --token-colors-background-strong-inverse: #575757;
   --token-colors-background-accent: #0473EB;
   --token-colors-background-positive-strong: #1C824C;
-  --token-colors-background-positive-muted: #175033;
-  --token-colors-background-positive-quiet: #072C1A;
+  --token-colors-background-positive-subtle: #175033;
+  --token-colors-background-positive-surface: #072C1A;
   --token-colors-background-destructive-strong: #C6120F;
-  --token-colors-background-destructive-muted: #871715;
-  --token-colors-background-destructive-quiet: #4A0605;
+  --token-colors-background-destructive-subtle: #871715;
+  --token-colors-background-destructive-surface: #4A0605;
   --token-colors-background-attention-strong: #FDB812;
-  --token-colors-background-attention-muted: #723611;
-  --token-colors-background-attention-quiet: #431A05;
+  --token-colors-background-attention-subtle: #723611;
+  --token-colors-background-attention-surface: #431A05;
   --token-colors-background-assistive-strong: #9F31E8;
-  --token-colors-background-assistive-muted: #601D86;
-  --token-colors-background-assistive-quiet: #420863;
+  --token-colors-background-assistive-subtle: #601D86;
+  --token-colors-background-assistive-surface: #420863;
   --token-colors-background-informative-strong: #0A5EC4;
-  --token-colors-background-informative-muted: #0D519B;
-  --token-colors-background-informative-quiet: #0E315D;
-  --token-colors-border-primary: #6C7180;
-  --token-colors-border-secondary: #535866;
-  --token-colors-border-elevated: #414550;
-  --token-colors-border-muted: #30343E;
-  --token-colors-border-quiet: #30343E;
+  --token-colors-background-informative-subtle: #0D519B;
+  --token-colors-background-informative-surface: #0E315D;
+  --token-colors-border-default: #575757;
+  --token-colors-border-subtle: #292929;
+  --token-colors-border-muted: #434343;
+  --token-colors-border-strong: #767676;
   --token-colors-border-positive: #8BEAB7;
   --token-colors-border-positive-strong: #51D78F;
   --token-colors-border-positive-muted: #1C824C;
-  --token-colors-border-positive-quiet: #175033;
+  --token-colors-border-positive-subtle: #175033;
   --token-colors-border-destructive: #FF9F9E;
   --token-colors-border-destructive-strong: #FF6866;
   --token-colors-border-destructive-muted: #C6120F;
-  --token-colors-border-destructive-quiet: #871715;
+  --token-colors-border-destructive-subtle: #871715;
   --token-colors-border-attention: #FFCC33;
   --token-colors-border-attention-strong: #FFF4C2;
   --token-colors-border-attention-muted: #A35405;
-  --token-colors-border-attention-quiet: #723611;
+  --token-colors-border-attention-subtle: #723611;
   --token-colors-border-assistive: #ECD5FF;
   --token-colors-border-assistive-strong: #DEB5FD;
   --token-colors-border-assistive-muted: #8B24CC;
-  --token-colors-border-assistive-quiet: #601D86;
+  --token-colors-border-assistive-subtle: #601D86;
   --token-colors-border-informative: #83D8FF;
   --token-colors-border-informative-strong: #48C2FF;
   --token-colors-border-informative-muted: #0473EB;
-  --token-colors-border-informative-quiet: #0D519B;
-  --token-colors-foreground-primary: #F7F8FA;
-  --token-colors-foreground-secondary: #DDE0E8;
-  --token-colors-foreground-elevated: #969BAA;
-  --token-colors-foreground-muted: #6C7180;
-  --token-colors-foreground-quiet: #535866;
+  --token-colors-border-informative-subtle: #0D519B;
+  --token-colors-foreground-primary: #FFFFFF;
+  --token-colors-foreground-secondary: #E6E6E6;
+  --token-colors-foreground-tertiary: #D6D6D6;
+  --token-colors-foreground-muted: #767676;
+  --token-colors-foreground-subtle: #575757;
   --token-colors-foreground-positive-strong: #F1FCF5;
   --token-colors-foreground-positive-muted: #8BEAB7;
-  --token-colors-foreground-positive-quiet: #072C1A;
+  --token-colors-foreground-positive-subtle: #072C1A;
   --token-colors-foreground-destructive-strong: #FFF1F1;
   --token-colors-foreground-destructive-muted: #FF9F9E;
-  --token-colors-foreground-destructive-quiet: #4A0605;
+  --token-colors-foreground-destructive-subtle: #4A0605;
   --token-colors-foreground-attention-strong: #FEFAE8;
   --token-colors-foreground-attention-muted: #FFCC33;
-  --token-colors-foreground-attention-quiet: #431A05;
+  --token-colors-foreground-attention-subtle: #431A05;
   --token-colors-foreground-assistive-strong: #FBF5FF;
   --token-colors-foreground-assistive-muted: #DEB5FD;
-  --token-colors-foreground-assistive-quiet: #420863;
+  --token-colors-foreground-assistive-subtle: #420863;
   --token-colors-foreground-informative-strong: #EDF9FF;
   --token-colors-foreground-informative-muted: #83D8FF;
-  --token-colors-foreground-informative-quiet: #0E315D;
-  --token-colors-foreground-primary-inverse: #30343E;
-  --token-colors-foreground-secondary-inverse: #414550;
-  --token-colors-foreground-elevated-inverse: #6C7180;
-  --token-colors-foreground-muted-inverse: #969BAA;
-  --token-colors-foreground-quiet-inverse: #DDE0E8;
-  --token-folders-grey-outer: #6C7180;
-  --token-folders-grey-inner: #535866;
-  --token-folders-grey-outline: #969BAA;
-  --token-folders-grey-files: #20232B;
+  --token-colors-foreground-informative-subtle: #0E315D;
+  --token-colors-foreground-primary-inverse: #292929;
+  --token-colors-foreground-secondary-inverse: #434343;
+  --token-colors-foreground-tertiary-inverse: #767676;
+  --token-colors-foreground-muted-inverse: #A5A5A5;
+  --token-colors-foreground-subtle-inverse: #E6E6E6;
+  --token-folders-grey-outer: var(--token-graphite-neutral-600);
+  --token-folders-grey-inner: var(--token-graphite-neutral-700);
+  --token-folders-grey-outline: var(--token-graphite-neutral-500);
+  --token-folders-grey-files: var(--token-graphite-neutral-900);
   --token-folders-grey-foreground-primary: var(--token-colors-foreground-primary);
   --token-folders-grey-foreground-secondary: var(--token-colors-foreground-secondary);
-  --token-folders-grey-outer-inverse: #30343E;
-  --token-folders-grey-inner-inverse: #20232B;
-  --token-folders-grey-outline-inverse: #414550;
-  --token-folders-grey-files-inverse: #111318;
-  --token-folders-grey-foreground-primary-inverse: var(--token-colors-foreground-primary-inverse);
-  --token-folders-grey-foreground-secondary-inverse: var(--token-colors-foreground-secondary-inverse);
+  --token-folders-grey-outer-inverse: #292929;
+  --token-folders-grey-inner-inverse: #1A1A1A;
+  --token-folders-grey-outline-inverse: #434343;
+  --token-folders-grey-files-inverse: #000000;
+  --token-folders-grey-foreground-primary-inverse: var(--token-colors-foreground-primary);
+  --token-folders-grey-foreground-secondary-inverse: var(--token-colors-foreground-primary);
   --token-folders-yellow-outer: #CC7802;
   --token-folders-yellow-inner: #A35405;
   --token-folders-yellow-outline: #EC9F06;
@@ -1593,17 +1509,16 @@
   --token-actions-primary-background-hover: #068AFF;
   --token-actions-primary-background-pressed: #1EA4FF;
   --token-actions-primary-foreground: var(--token-colors-foreground-primary);
-  --token-actions-secondary-background: var(--token-colors-background-neutral);
-  --token-actions-secondary-background-hover: #535866;
-  --token-actions-secondary-background-active: #414550;
-  --token-actions-secondary-background-pressed: #969BAA;
-  --token-actions-secondary-background-selected: #ECEEF3;
+  --token-actions-secondary-background: var(--token-colors-background-soft);
+  --token-actions-secondary-background-hover: var(--token-colors-background-subtle);
+  --token-actions-secondary-background-pressed: var(--token-colors-background-muted);
+  --token-actions-secondary-background-active: var(--token-colors-background-soft-inverse);
   --token-actions-secondary-foreground: var(--token-colors-foreground-primary);
-  --token-actions-secondary-foreground-pressed: var(--token-colors-foreground-primary-inverse);
-  --token-actions-secondary-foreground-selected: var(--token-colors-foreground-primary-inverse);
-  --token-actions-disabled-background: var(--token-colors-background-quiet);
+  --token-actions-secondary-foreground-pressed: var(--token-colors-foreground-primary);
+  --token-actions-secondary-foreground-active: var(--token-colors-foreground-primary-inverse);
+  --token-actions-disabled-background: var(--token-colors-background-soft);
   --token-actions-disabled-foreground: var(--token-colors-foreground-muted);
-  --token-actions-disabled-border: var(--token-colors-border-secondary);
+  --token-actions-disabled-border: var(--token-colors-border-subtle);
   --token-actions-destructive-background: var(--token-colors-background-destructive-strong);
   --token-actions-destructive-background-hover: #EC221F;
   --token-actions-destructive-background-pressed: #FD3936;
@@ -1612,23 +1527,21 @@
   --token-actions-assist-background-hover: #B456F6;
   --token-actions-assist-background-pressed: #C985FB;
   --token-actions-assist-foreground: var(--token-colors-foreground-primary);
-  --token-actions-outline-background: var(--token-colors-background-default);
-  --token-actions-outline-background-hover: #535866;
-  --token-actions-outline-background-active: #414550;
-  --token-actions-outline-background-pressed: #969BAA;
-  --token-actions-outline-background-selected: #ECEEF3;
-  --token-actions-outline-border: var(--token-colors-border-secondary);
+  --token-actions-outline-background: var(--token-colors-background-canvas);
+  --token-actions-outline-background-hover: var(--token-colors-background-subtle);
+  --token-actions-outline-background-pressed: var(--token-colors-background-muted);
+  --token-actions-outline-background-active: var(--token-colors-background-strong);
+  --token-actions-outline-border: var(--token-colors-border-default);
   --token-actions-outline-foreground: var(--token-colors-foreground-primary);
-  --token-actions-outline-foreground-pressed: var(--token-colors-foreground-primary-inverse);
-  --token-actions-outline-foreground-selected: var(--token-colors-foreground-primary-inverse);
-  --token-actions-ghost-background: #0F101400;
-  --token-actions-ghost-background-hover: #535866;
-  --token-actions-ghost-background-active: #414550;
-  --token-actions-ghost-background-pressed: #969BAA;
-  --token-actions-ghost-background-selected: #ECEEF3;
+  --token-actions-outline-foreground-pressed: var(--token-colors-foreground-primary);
+  --token-actions-outline-foreground-active: var(--token-colors-foreground-primary-inverse);
+  --token-actions-ghost-background: #00000000;
+  --token-actions-ghost-background-hover: var(--token-colors-background-subtle);
+  --token-actions-ghost-background-pressed: var(--token-colors-background-muted);
+  --token-actions-ghost-background-active: var(--token-colors-background-strong);
   --token-actions-ghost-foreground: var(--token-colors-foreground-primary);
-  --token-actions-ghost-foreground-pressed: var(--token-colors-foreground-primary-inverse);
-  --token-actions-ghost-foreground-selected: var(--token-colors-foreground-primary-inverse);
+  --token-actions-ghost-foreground-pressed: var(--token-colors-foreground-primary);
+  --token-actions-ghost-foreground-active: var(--token-colors-foreground-primary-inverse);
   --token-actions-primary-link-foreground: var(--token-colors-foreground-informative-muted);
   --token-actions-primary-link-foreground-hover: #B5E6FF;
   --token-actions-primary-link-foreground-pressed: #D6F0FF;
@@ -1638,69 +1551,69 @@
   --token-actions-destructive-link-foreground: var(--token-colors-foreground-destructive-muted);
   --token-actions-destructive-link-foreground-hover: #FFC7C6;
   --token-actions-destructive-link-foreground-pressed: #FFE0E0;
-  --token-feedback-neutral-background: var(--token-colors-background-quiet);
+  --token-feedback-neutral-background: var(--token-colors-background-surface);
   --token-feedback-neutral-foreground: var(--token-colors-foreground-primary);
   --token-feedback-neutral-foreground-subtle: var(--token-colors-foreground-secondary);
-  --token-feedback-neutral-border: var(--token-colors-border-elevated);
-  --token-feedback-neutral-background-inverse: var(--token-colors-background-default-inverse);
+  --token-feedback-neutral-border: var(--token-colors-border-strong);
+  --token-feedback-neutral-background-inverse: var(--token-colors-background-canvas-inverse);
   --token-feedback-neutral-foreground-inverse: var(--token-colors-foreground-primary-inverse);
   --token-feedback-neutral-foreground-subtle-inverse: var(--token-colors-foreground-secondary-inverse);
-  --token-feedback-neutral-status: #414550;
-  --token-feedback-info-background: var(--token-colors-background-informative-quiet);
+  --token-feedback-neutral-status: #434343;
+  --token-feedback-info-background: var(--token-colors-background-informative-surface);
   --token-feedback-info-foreground: var(--token-colors-foreground-informative-muted);
   --token-feedback-info-foreground-subtle: var(--token-colors-foreground-informative-strong);
-  --token-feedback-info-border: var(--token-colors-border-informative-quiet);
+  --token-feedback-info-border: var(--token-colors-border-informative-subtle);
   --token-feedback-info-background-inverse: var(--token-colors-background-informative-strong);
   --token-feedback-info-foreground-inverse: var(--token-colors-foreground-informative-strong);
   --token-feedback-info-foreground-subtle-inverse: var(--token-colors-foreground-informative-strong);
   --token-feedback-info-status: #068AFF;
-  --token-feedback-positive-background: var(--token-colors-background-positive-quiet);
+  --token-feedback-positive-background: var(--token-colors-background-positive-surface);
   --token-feedback-positive-foreground: var(--token-colors-foreground-positive-muted);
   --token-feedback-positive-foreground-subtle: var(--token-colors-foreground-positive-strong);
-  --token-feedback-positive-border: var(--token-colors-border-positive-quiet);
+  --token-feedback-positive-border: var(--token-colors-border-positive-subtle);
   --token-feedback-positive-background-inverse: var(--token-colors-background-positive-strong);
   --token-feedback-positive-foreground-inverse: var(--token-colors-foreground-positive-strong);
   --token-feedback-positive-foreground-subtle-inverse: var(--token-colors-foreground-positive-strong);
   --token-feedback-positive-status: #1C824C;
-  --token-feedback-attention-background: var(--token-colors-background-attention-quiet);
+  --token-feedback-attention-background: var(--token-colors-background-attention-surface);
   --token-feedback-attention-foreground: var(--token-colors-foreground-attention-muted);
   --token-feedback-attention-foreground-subtle: var(--token-colors-foreground-attention-strong);
-  --token-feedback-attention-border: var(--token-colors-border-attention-quiet);
+  --token-feedback-attention-border: var(--token-colors-border-attention-subtle);
   --token-feedback-attention-background-inverse: var(--token-colors-background-attention-strong);
-  --token-feedback-attention-foreground-inverse: var(--token-colors-foreground-attention-quiet);
-  --token-feedback-attention-foreground-subtle-inverse: var(--token-colors-foreground-attention-quiet);
+  --token-feedback-attention-foreground-inverse: var(--token-colors-foreground-attention-subtle);
+  --token-feedback-attention-foreground-subtle-inverse: var(--token-colors-foreground-attention-subtle);
   --token-feedback-attention-status: #FDB812;
-  --token-feedback-destructive-background: var(--token-colors-background-destructive-quiet);
+  --token-feedback-destructive-background: var(--token-colors-background-destructive-surface);
   --token-feedback-destructive-foreground: var(--token-colors-foreground-destructive-muted);
   --token-feedback-destructive-foreground-subtle: var(--token-colors-foreground-destructive-strong);
-  --token-feedback-destructive-border: var(--token-colors-border-destructive-quiet);
+  --token-feedback-destructive-border: var(--token-colors-border-destructive-subtle);
   --token-feedback-destructive-background-inverse: var(--token-colors-background-destructive-strong);
   --token-feedback-destructive-foreground-inverse: var(--token-colors-foreground-destructive-strong);
   --token-feedback-destructive-foreground-subtle-inverse: var(--token-colors-foreground-destructive-strong);
   --token-feedback-destructive-status: #C6120F;
-  --token-feedback-assistive-background: var(--token-colors-background-assistive-quiet);
+  --token-feedback-assistive-background: var(--token-colors-background-assistive-surface);
   --token-feedback-assistive-foreground: var(--token-colors-foreground-assistive-muted);
   --token-feedback-assistive-foreground-subtle: var(--token-colors-foreground-assistive-strong);
-  --token-feedback-assistive-border: var(--token-colors-border-assistive-quiet);
+  --token-feedback-assistive-border: var(--token-colors-border-assistive-subtle);
   --token-feedback-assistive-background-inverse: var(--token-colors-background-assistive-strong);
   --token-feedback-assistive-foreground-inverse: var(--token-colors-foreground-assistive-strong);
   --token-feedback-assistive-foreground-subtle-inverse: var(--token-colors-foreground-assistive-strong);
   --token-feedback-assistive-status: #8B24CC;
-  --token-overlay-background-primary: var(--token-colors-background-neutral);
-  --token-overlay-background-secondary: var(--token-colors-background-subtle);
+  --token-overlay-background-primary: var(--token-colors-background-surface);
+  --token-overlay-background-secondary: var(--token-colors-background-soft);
   --token-overlay-foreground-primary: var(--token-colors-foreground-primary);
   --token-overlay-foreground-secondary: var(--token-colors-foreground-secondary);
-  --token-overlay-border-primary: var(--token-colors-border-secondary);
-  --token-overlay-border-secondary: var(--token-colors-border-primary);
-  --token-overlay-backdrop-overlay-backdrop-1: #1113184d;
-  --token-overlay-backdrop-overlay-backdrop-2: #11131866;
-  --token-overlay-backdrop-overlay-backdrop-3: #11131880;
+  --token-overlay-border-primary: var(--token-colors-border-subtle);
+  --token-overlay-border-secondary: var(--token-colors-border-muted);
+  --token-overlay-backdrop-overlay-backdrop-1: #0000004d;
+  --token-overlay-backdrop-overlay-backdrop-2: #00000066;
+  --token-overlay-backdrop-overlay-backdrop-3: #00000080;
   --token-overlay-backdrop-primary-overlay-backdrop: #068AFF33;
-  --token-overlay-backdrop-overlay-backdrop-4: #11131899;
-  --token-overlay-backdrop-overlay-backdrop-5: #111318b2;
+  --token-overlay-backdrop-overlay-backdrop-4: #00000099;
+  --token-overlay-backdrop-overlay-backdrop-5: #000000b2;
   --token-overlay-backdrop-overlay-backdrop-light: #FFFFFF1a;
-  --token-overlay-backdrop-ambient: #1113184d;
-  --token-overlay-backdrop-contact: #11131833;
+  --token-overlay-backdrop-ambient: #0000004d;
+  --token-overlay-backdrop-contact: #00000033;
   --token-overlay-backdrop-edge: #FFFFFF1a;
   --token-focus-ring-default-inner: #48C2FF;
   --token-focus-ring-default-outer: #B5E6FF;
@@ -1711,115 +1624,67 @@
   --token-focus-ring-width: 2px;
   --token-focus-ring-offset: 2px;
   --token-focus-ring-radius: 8px;
-  --token-shadows-reseting-md-offset-x: 0px;
-  --token-shadows-reseting-md-offset-y: 3px;
-  --token-shadows-reseting-md-blur: 6px;
-  --token-shadows-reseting-md-spread: 0px;
-  --token-shadows-reseting-md-color: #30343Ecc;
-  --token-shadows-reseting-sm-offset-x: 0px;
-  --token-shadows-reseting-sm-offset-y: 1px;
-  --token-shadows-reseting-sm-blur: 3px;
-  --token-shadows-reseting-sm-spread: 0px;
-  --token-shadows-reseting-sm-color: #969BAAcc;
-  --token-shadows-reseting-xs-offset-x: 0px;
-  --token-shadows-reseting-xs-offset-y: 1px;
-  --token-shadows-reseting-xs-blur: 0px;
-  --token-shadows-reseting-xs-spread: 0px;
-  --token-shadows-reseting-xs-color: #30343Eb8;
-  --token-shadows-floating-xl-1-offset-x: 0px;
-  --token-shadows-floating-xl-1-offset-y: 0px;
-  --token-shadows-floating-xl-1-blur: 0px;
-  --token-shadows-floating-xl-1-spread: 1px;
-  --token-shadows-floating-xl-1-color: #20232B;
-  --token-shadows-floating-xl-2-offset-x: 0px;
-  --token-shadows-floating-xl-2-offset-y: 32px;
-  --token-shadows-floating-xl-2-blur: 64px;
-  --token-shadows-floating-xl-2-spread: 0px;
-  --token-shadows-floating-xl-2-color: #20232B;
-  --token-shadows-floating-lg-1-offset-x: 0px;
-  --token-shadows-floating-lg-1-offset-y: 0px;
-  --token-shadows-floating-lg-1-blur: 0px;
-  --token-shadows-floating-lg-1-spread: 1px;
-  --token-shadows-floating-lg-1-color: #30343E;
-  --token-shadows-floating-lg-2-offset-x: 0px;
-  --token-shadows-floating-lg-2-offset-y: 24px;
-  --token-shadows-floating-lg-2-blur: 48px;
-  --token-shadows-floating-lg-2-spread: 0px;
-  --token-shadows-floating-lg-2-color: #30343E;
-  --token-shadows-floating-md-1-offset-x: 0px;
-  --token-shadows-floating-md-1-offset-y: 0px;
-  --token-shadows-floating-md-1-blur: 0px;
-  --token-shadows-floating-md-1-spread: 1px;
-  --token-shadows-floating-md-1-color: #30343E;
-  --token-shadows-floating-md-2-offset-x: 0px;
-  --token-shadows-floating-md-2-offset-y: 8px;
-  --token-shadows-floating-md-2-blur: 16px;
-  --token-shadows-floating-md-2-spread: -4px;
-  --token-shadows-floating-md-2-color: #30343E66;
-  --token-shadows-floating-md-3-offset-x: 0px;
-  --token-shadows-floating-md-3-offset-y: 4px;
-  --token-shadows-floating-md-3-blur: 32px;
-  --token-shadows-floating-md-3-spread: -4px;
-  --token-shadows-floating-md-3-color: #30343E66;
-  --token-shadows-floating-md-4-offset-x: 0px;
-  --token-shadows-floating-md-4-offset-y: 24px;
-  --token-shadows-floating-md-4-blur: 48px;
-  --token-shadows-floating-md-4-spread: -12px;
-  --token-shadows-floating-md-4-color: #30343E66;
-  --token-shadows-floating-md-5-offset-x: 0px;
-  --token-shadows-floating-md-5-offset-y: 48px;
-  --token-shadows-floating-md-5-blur: 96px;
-  --token-shadows-floating-md-5-spread: -24px;
-  --token-shadows-floating-md-5-color: #20232B66;
-  --token-shadows-floating-sm-1-offset-x: 0px;
-  --token-shadows-floating-sm-1-offset-y: 0px;
-  --token-shadows-floating-sm-1-blur: 0px;
-  --token-shadows-floating-sm-1-spread: 1px;
-  --token-shadows-floating-sm-1-color: #30343E;
-  --token-shadows-floating-sm-2-offset-x: 0px;
-  --token-shadows-floating-sm-2-offset-y: 6px;
-  --token-shadows-floating-sm-2-blur: 12px;
-  --token-shadows-floating-sm-2-spread: 3px;
-  --token-shadows-floating-sm-2-color: #30343E66;
-  --token-shadows-floating-sm-3-offset-x: 0px;
-  --token-shadows-floating-sm-3-offset-y: 6px;
-  --token-shadows-floating-sm-3-blur: 18px;
-  --token-shadows-floating-sm-3-spread: 0px;
-  --token-shadows-floating-sm-3-color: #30343E66;
-  --background: var(--token-colors-background-default);
+  --token-shadow-button-primary: 0 1px 2px 0 rgba(0, 0, 0, 0.45);
+  --token-shadow-button-secondary: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --token-shadow-button-success: 0 1px 2px 0 rgba(0, 0, 0, 0.45);
+  --token-shadow-button-warning: 0 1px 2px 0 rgba(0, 0, 0, 0.45);
+  --token-shadow-button-destructive: 0 1px 2px 0 rgba(0, 0, 0, 0.45);
+  --token-shadow-resting-xs: 0 1px 0 0 rgba(0, 0, 0, 0.35);
+  --token-shadow-resting-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.45), 0 1px 2px -1px rgba(0, 0, 0, 0.35);
+  --token-shadow-resting-md: 0 3px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+  --token-shadow-floating-sm: 0 2px 2px 0 var(--token-overlay-backdrop-contact), 0 4px 4px 0 var(--token-overlay-backdrop-ambient);
+  --token-shadow-floating-md: 0 4px 8px -2px var(--token-overlay-backdrop-contact), 0 12px 24px -4px var(--token-overlay-backdrop-ambient);
+  --token-shadow-floating-lg: 0 8px 16px -4px var(--token-overlay-backdrop-contact), 0 24px 48px -8px var(--token-overlay-backdrop-ambient);
+  --token-shadow-floating-xl: 0 16px 32px -6px var(--token-overlay-backdrop-contact), 0 40px 80px -12px var(--token-overlay-backdrop-ambient);
+  --background: var(--token-colors-background-canvas);
   --foreground: var(--token-colors-foreground-primary);
-  --card: var(--token-colors-background-default);
+  --card: var(--token-colors-background-canvas);
   --card-foreground: var(--token-colors-foreground-primary);
-  --popover: var(--token-colors-background-default);
+  --popover: var(--token-colors-background-canvas);
   --popover-foreground: var(--token-colors-foreground-primary);
   --primary: var(--token-actions-primary-background);
   --primary-foreground: var(--token-actions-primary-foreground);
   --secondary: var(--token-colors-background-subtle);
   --secondary-foreground: var(--token-colors-foreground-primary);
-  --muted: var(--token-colors-background-quiet);
+  --muted: var(--token-colors-background-surface);
   --muted-foreground: var(--token-colors-foreground-secondary);
   --accent: var(--token-colors-background-subtle);
   --accent-foreground: var(--token-colors-foreground-primary);
   --destructive: var(--token-colors-background-destructive-strong);
   --destructive-foreground: var(--token-actions-destructive-foreground);
-  --border: var(--token-colors-border-primary);
-  --input: var(--token-colors-border-secondary);
+  --border: var(--token-colors-border-default);
+  --input: var(--token-colors-border-subtle);
   --ring: var(--token-focus-ring-default-inner);
-  --sidebar: var(--token-colors-background-default);
+  --sidebar: var(--token-colors-background-canvas);
   --sidebar-foreground: var(--token-colors-foreground-primary);
   --sidebar-primary: var(--token-actions-primary-background);
   --sidebar-primary-foreground: var(--token-actions-primary-foreground);
-  --sidebar-accent: var(--token-colors-background-quiet);
+  --sidebar-accent: var(--token-colors-background-surface);
   --sidebar-accent-foreground: var(--token-colors-foreground-primary);
-  --sidebar-border: var(--token-colors-border-primary);
+  --sidebar-border: var(--token-colors-border-default);
   --sidebar-ring: var(--token-focus-ring-default-inner);
-  --app-border: var(--token-colors-border-primary);
-  --app-surface: var(--token-colors-background-default);
-  --app-subtle: var(--token-colors-background-quiet);
+  --app-border: var(--token-colors-border-default);
+  --app-surface: var(--token-colors-background-canvas);
+  --app-subtle: var(--token-colors-background-surface);
   --focus-ring: var(--token-focus-ring-brand);
   --radius-control: var(--token-dimension-radius-10);
   --radius-surface: var(--token-dimension-radius-12);
   --radius-dialog: var(--token-dimension-radius-16);
+  --token-colors-background-default: var(--token-colors-background-canvas);
+  --token-colors-background-default-inverse: var(--token-colors-background-canvas-inverse);
+  --token-colors-background-quiet: var(--token-colors-background-surface);
+  --token-colors-background-informative-quiet: var(--token-colors-background-informative-surface);
+  --token-colors-border-primary: var(--token-colors-border-default);
+  --token-colors-border-secondary: var(--token-colors-border-subtle);
+  --token-colors-border-elevated: var(--token-colors-border-muted);
+  --token-colors-foreground-elevated: var(--token-colors-foreground-tertiary);
+  --token-colors-foreground-quiet: var(--token-colors-foreground-subtle);
+  --token-actions-outline-background-selected: var(--token-actions-outline-background-active);
+  --token-actions-outline-foreground-selected: var(--token-actions-outline-foreground-active);
+  --token-actions-secondary-background-selected: var(--token-actions-secondary-background-active);
+  --token-actions-secondary-foreground-selected: var(--token-actions-secondary-foreground-active);
+  --token-actions-ghost-background-selected: var(--token-actions-ghost-background-active);
+  --token-actions-ghost-foreground-selected: var(--token-actions-ghost-foreground-active);
   --chart-1: var(--token-blue-300);
   --chart-2: var(--token-blue-500);
   --chart-3: var(--token-blue-700);

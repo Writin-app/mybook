@@ -10,11 +10,17 @@ import {
   FieldFeedback,
   FieldGroup,
   FieldLabel,
-  FieldLegend,
   FieldMessage,
   FieldSet,
   type FieldSize,
 } from "@/components/ui/field"
+import {
+  Form,
+  FormActions,
+  FormDescription,
+  FormHeader,
+  FormTitle,
+} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import {
   InputGroup,
@@ -24,11 +30,20 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 
 type FormPlaygroundArgs = {
+  title: string
+  description: string
   size: FieldSize
   showDescriptions: boolean
+  showActions: boolean
 }
 
-function FormPlayground({ size, showDescriptions }: FormPlaygroundArgs) {
+function FormPlayground({
+  title,
+  description,
+  size,
+  showDescriptions,
+  showActions,
+}: FormPlaygroundArgs) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [bio, setBio] = useState("")
@@ -50,9 +65,12 @@ function FormPlayground({ size, showDescriptions }: FormPlaygroundArgs) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-md">
+    <Form onSubmit={handleSubmit} className="max-w-md">
+      <FormHeader>
+        <FormTitle>{title}</FormTitle>
+        {showDescriptions && <FormDescription>{description}</FormDescription>}
+      </FormHeader>
       <FieldSet>
-        <FieldLegend>Workspace Profile</FieldLegend>
         <FieldGroup>
           <Field size={size} state={nameInvalid ? "invalid" : submitted ? "valid" : "default"}>
             <FieldLabel htmlFor="form-name" required>
@@ -133,15 +151,17 @@ function FormPlayground({ size, showDescriptions }: FormPlaygroundArgs) {
             />
           </Field>
 
-          <div className="flex items-center justify-end gap-2">
-            <Button type="button" variant="outline" onClick={handleReset}>
-              Reset
-            </Button>
-            <Button type="submit">Save profile</Button>
-          </div>
+          {showActions && (
+            <FormActions>
+              <Button type="button" variant="secondary" onClick={handleReset}>
+                Reset
+              </Button>
+              <Button type="submit">Save profile</Button>
+            </FormActions>
+          )}
         </FieldGroup>
       </FieldSet>
-    </form>
+    </Form>
   )
 }
 
@@ -149,15 +169,21 @@ const meta = {
   title: "Components/Form",
   component: FormPlayground,
   args: {
+    title: "Workspace Profile",
+    description: "Manage your public profile and notification preferences.",
     size: "md",
     showDescriptions: true,
+    showActions: true,
   },
   argTypes: {
+    title: { control: "text" },
+    description: { control: "text" },
     size: {
       control: "inline-radio",
       options: ["xs", "sm", "md", "lg"],
     },
     showDescriptions: { control: "boolean" },
+    showActions: { control: "boolean" },
   },
 } satisfies Meta<FormPlaygroundArgs>
 

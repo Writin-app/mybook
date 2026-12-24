@@ -1,9 +1,10 @@
-import { DocumentDuplicateIcon, EllipsisHorizontalIcon, FolderArrowDownIcon, PencilSquareIcon, StarIcon as StarOutlineIcon } from '@heroicons/react/24/outline'
-import { Delete02Icon } from '@hugeicons/core-free-icons'
+import { Copy01Icon, Delete02Icon, Edit02Icon, FolderMoveToIcon, MoreHorizontalIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { StarIcon as StarSolidIcon } from '@heroicons/react/24/solid'
 import { useState } from 'react'
-import { Dropdown } from '../ui/compat-dropdown'
+import { useIsMobile } from '../../hooks/use-mobile'
+import { Button } from '../ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { MoveItemDialog } from './MoveItemDialog'
 
 import type { MyBookFolder } from '../../types/files'
@@ -22,31 +23,61 @@ interface FileActionsMenuProps {
   onDelete: () => void
 }
 
-export function FileActionsMenu({ fileName, folders, currentFolderId, isFavorite = false, onRename, onDuplicate, onMove, onCreateFolder, onToggleFavorite, onDelete }: FileActionsMenuProps) {
-  const FavoriteIcon = isFavorite ? StarSolidIcon : StarOutlineIcon
+export function FileActionsMenu({ fileName, folders, currentFolderId, onRename, onDuplicate, onMove, onCreateFolder, onDelete }: FileActionsMenuProps) {
+  const isMobile = useIsMobile()
   const [isMoveOpen, setIsMoveOpen] = useState(false)
 
   return (
     <>
-      <Dropdown>
-        <Dropdown.Trigger aria-label={`More actions for ${fileName}`} className="flex size-9 items-center justify-center rounded-full text-muted-foreground"><EllipsisHorizontalIcon aria-hidden="true" className="size-4" /></Dropdown.Trigger>
-        <Dropdown.Popover placement="bottom end">
-          <Dropdown.Menu aria-label={`Actions for ${fileName}`} onAction={(key) => {
-            const action = String(key)
-            if (action === 'rename') onRename()
-            else if (action === 'duplicate') onDuplicate()
-            else if (action === 'favorite') onToggleFavorite?.()
-            else if (action === 'move') setIsMoveOpen(true)
-            else if (action === 'delete') onDelete()
-          }}>
-            <Dropdown.Item id="rename"><PencilSquareIcon aria-hidden="true" className="size-5" />Rename</Dropdown.Item>
-            <Dropdown.Item id="duplicate"><DocumentDuplicateIcon aria-hidden="true" className="size-5" />Duplicate</Dropdown.Item>
-            {onToggleFavorite ? <Dropdown.Item id="favorite" aria-label={`${isFavorite ? 'Remove from' : 'Add to'} favorites`}><FavoriteIcon aria-hidden="true" className="size-5" />{isFavorite ? 'Remove from favorites' : 'Add to favorites'}</Dropdown.Item> : null}
-            <Dropdown.Item id="move"><FolderArrowDownIcon aria-hidden="true" className="size-5" />Move…</Dropdown.Item>
-            <Dropdown.Item id="delete" variant="danger"><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} className="size-5" />Move to Trash</Dropdown.Item>
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`More actions for ${fileName}`}
+                  />
+                }
+              >
+                <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={1.75} className="size-5" />
+              </DropdownMenuTrigger>
+            }
+          />
+          <TooltipContent>More actions</TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent align="end" bottomSheet={isMobile} showBackdrop={isMobile}>
+          <DropdownMenuItem
+            leadingIcon={<HugeiconsIcon icon={Edit02Icon} strokeWidth={1.75} className="size-4" />}
+            onClick={onRename}
+          >
+            Rename
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            leadingIcon={<HugeiconsIcon icon={Copy01Icon} strokeWidth={1.75} className="size-4" />}
+            onClick={onDuplicate}
+          >
+            Duplicate
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            leadingIcon={<HugeiconsIcon icon={FolderMoveToIcon} strokeWidth={1.75} className="size-4" />}
+            onClick={() => setIsMoveOpen(true)}
+          >
+            Move…
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            leadingIcon={<HugeiconsIcon icon={Delete02Icon} strokeWidth={1.75} className="size-4" />}
+            onClick={onDelete}
+          >
+            Move to Trash
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <MoveItemDialog
         isOpen={isMoveOpen}
         itemKind="file"

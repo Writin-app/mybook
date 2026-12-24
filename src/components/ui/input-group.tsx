@@ -18,13 +18,13 @@ const InputGroupContext = React.createContext<{
 
 const inputGroupVariants = cva(
   [
-    "group/input-group relative flex w-full min-w-0 items-center border border-solid bg-[var(--token-colors-background-default)]",
+    "group/input-group relative flex w-full min-w-0 items-center border border-solid bg-[var(--token-colors-background-canvas)]",
     "font-[family-name:var(--token-typography-font-family-primary)] antialiased",
     "transition-colors outline-none",
-    "hover:bg-[var(--token-colors-background-quiet)]",
+    "hover:bg-[var(--token-colors-background-surface)]",
     "in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0",
-    "has-disabled:pointer-events-none has-disabled:border-[var(--token-colors-border-muted)] has-disabled:bg-[var(--token-colors-background-quiet)]",
-    "has-[[data-slot=input-group-control]:focus-visible]:bg-[var(--token-colors-background-default)] has-[[data-slot=input-group-control]:focus-visible]:border-[var(--token-colors-border-informative)] has-[[data-slot=input-group-control]:focus-visible]:shadow-[0_0_0_2px_var(--token-focus-ring-default-inner),0_0_1px_3px_var(--token-focus-ring-default-outer)]",
+    "has-disabled:pointer-events-none has-disabled:border-[var(--token-colors-border-subtle)] has-disabled:bg-[var(--token-colors-background-surface)]",
+    "has-[[data-slot=input-group-control]:focus-visible]:bg-[var(--token-colors-background-canvas)] has-[[data-slot=input-group-control]:focus-visible]:border-[var(--token-colors-border-informative)] has-[[data-slot=input-group-control]:focus-visible]:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]",
     "has-[[data-slot][aria-invalid=true]]:border-[var(--token-colors-border-destructive)]",
     "has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col",
     "has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col",
@@ -41,7 +41,7 @@ const inputGroupVariants = cva(
         lg: "h-[var(--token-dimension-size-48)] rounded-[var(--token-dimension-radius-12)]",
       },
       validation: {
-        default: "border-[var(--token-colors-border-secondary)]",
+        default: "border-[var(--token-colors-border-default)]",
         invalid: "border-[var(--token-colors-border-destructive)]",
         valid: "border-[var(--token-colors-border-positive)]",
         alert: "border-[var(--token-colors-border-attention)]",
@@ -82,14 +82,14 @@ function InputGroup({
 }
 
 const inputGroupAddonVariants = cva(
-  "flex h-auto shrink-0 cursor-text items-center justify-center gap-[var(--token-dimension-spacing-4)] font-[family-name:var(--token-typography-font-family-primary)] font-[number:var(--token-typography-font-weight-regular)] text-[var(--token-colors-foreground-elevated)] select-none group-data-[disabled=true]/input-group:opacity-50 [&>kbd]:rounded-[var(--token-dimension-radius-4)] [&>svg:not([class*='size-'])]:size-4",
+  "flex h-auto shrink-0 cursor-text items-center justify-center gap-[var(--token-dimension-spacing-4)] font-[family-name:var(--token-typography-font-family-primary)] font-[number:var(--token-typography-font-weight-regular)] text-[var(--token-colors-foreground-tertiary)] select-none group-data-[disabled=true]/input-group:opacity-50 [&>kbd]:rounded-[var(--token-dimension-radius-4)] [&>svg:not([class*='size-'])]:size-4",
   {
     variants: {
       align: {
         "inline-start":
-          "order-first pl-[var(--token-dimension-spacing-10)] has-[>button]:ml-[-0.25rem] has-[>kbd]:ml-[-0.15rem]",
+          "order-first has-[>button]:ml-[-0.25rem] has-[>kbd]:ml-[-0.15rem]",
         "inline-end":
-          "order-last pr-[var(--token-dimension-spacing-10)] has-[>button]:mr-[-0.25rem] has-[>kbd]:mr-[-0.15rem]",
+          "order-last has-[>button]:mr-[-0.25rem] has-[>kbd]:mr-[-0.15rem]",
         "block-start":
           "order-first w-full justify-start px-[var(--token-dimension-spacing-10)] pt-[var(--token-dimension-spacing-8)] group-has-[>input]/input-group:pt-[var(--token-dimension-spacing-8)] [.border-b]:pb-[var(--token-dimension-spacing-8)]",
         "block-end":
@@ -97,11 +97,21 @@ const inputGroupAddonVariants = cva(
       },
       size: {
         xs: "text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] [&>svg:not([class*='size-'])]:size-3",
-        sm: "text-[length:var(--token-typography-font-size-14)] leading-[18px] [&>svg:not([class*='size-'])]:size-3.5",
+        sm: "text-[length:var(--token-typography-font-size-14)] leading-[18px] [&>svg:not([class*='size-'])]:size-3",
         md: "text-[length:var(--token-typography-font-size-14)] leading-[18px] [&>svg:not([class*='size-'])]:size-4",
         lg: "text-[length:var(--token-typography-font-size-16)] leading-[var(--token-typography-line-height-20)] [&>svg:not([class*='size-'])]:size-5",
       },
     },
+    compoundVariants: [
+      { align: "inline-start", size: "xs", className: "pl-[var(--token-dimension-spacing-6)]" },
+      { align: "inline-start", size: "sm", className: "pl-[var(--token-dimension-spacing-8)]" },
+      { align: "inline-start", size: "md", className: "pl-[var(--token-dimension-spacing-10)]" },
+      { align: "inline-start", size: "lg", className: "pl-[var(--token-dimension-spacing-12)]" },
+      { align: "inline-end", size: "xs", className: "pr-[var(--token-dimension-spacing-6)]" },
+      { align: "inline-end", size: "sm", className: "pr-[var(--token-dimension-spacing-8)]" },
+      { align: "inline-end", size: "md", className: "pr-[var(--token-dimension-spacing-10)]" },
+      { align: "inline-end", size: "lg", className: "pr-[var(--token-dimension-spacing-12)]" },
+    ],
     defaultVariants: {
       align: "inline-start",
       size: "md",
@@ -178,7 +188,7 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       className={cn(
-        "flex items-center gap-[var(--token-dimension-spacing-4)] font-[family-name:var(--token-typography-font-family-primary)] text-[var(--token-colors-foreground-elevated)] [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+        "flex items-center gap-[var(--token-dimension-spacing-4)] font-[family-name:var(--token-typography-font-family-primary)] text-[var(--token-colors-foreground-tertiary)] [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}

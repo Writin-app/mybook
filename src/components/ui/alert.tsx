@@ -84,7 +84,7 @@ const alertVariants = cva(
       },
       appearance: {
         toast:
-          "rounded-[var(--token-dimension-radius-16)] px-[var(--token-dimension-size-16)] py-[var(--token-dimension-size-12)] shadow-[0_0_0_0_var(--token-overlay-backdrop-edge),0_2px_4px_0_var(--token-overlay-backdrop-contact),0_4px_8px_0_var(--token-overlay-backdrop-ambient)]",
+          "rounded-[var(--token-dimension-radius-16)] px-[var(--token-dimension-size-16)] py-[var(--token-dimension-size-12)] shadow-[var(--token-shadow-floating-md)]",
         banner:
           "rounded-none border-0 px-[var(--token-dimension-spacing-12)] py-[var(--token-dimension-spacing-8)] shadow-none",
       },

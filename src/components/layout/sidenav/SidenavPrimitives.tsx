@@ -42,7 +42,7 @@ function TrailingContent({
           "font-[family-name:var(--token-typography-font-family-primary)]",
           "font-[number:var(--token-typography-font-weight-regular,400)]",
           "tracking-[var(--token-typography-letter-spacing-normal,0px)] antialiased",
-          "text-[var(--token-colors-foreground-elevated)]",
+          "text-[var(--token-colors-foreground-tertiary)]",
           size === "sm"
             ? "text-[length:var(--token-typography-font-size-12,12px)] leading-[var(--token-typography-line-height-16,16px)]"
             : "text-[length:var(--token-typography-font-size-14,14px)] leading-[18px]",
@@ -140,20 +140,20 @@ function NavItem({
     "px-[var(--token-dimension-spacing-12,12px)]",
     "py-[var(--token-dimension-spacing-6,6px)]",
     "transition-colors duration-100 outline-none",
-    "focus-visible:shadow-[0_0_0_2px_var(--token-focus-ring-default-inner),0_0_1px_3px_var(--token-focus-ring-default-outer)]",
+    "focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]",
     size === "sm"
       ? "h-[var(--token-dimension-size-32,32px)]"
       : "h-[var(--token-dimension-size-40,40px)]",
     computedState === "default" &&
-      "text-[var(--token-colors-foreground-secondary)] hover:bg-[var(--token-colors-background-muted)]",
+      "text-[var(--token-colors-foreground-secondary)] hover:bg-[var(--token-colors-background-subtle)]",
     computedState === "hover" &&
-      "bg-[var(--token-colors-background-muted)] text-[var(--token-colors-foreground-secondary)]",
+      "bg-[var(--token-colors-background-subtle)] text-[var(--token-colors-foreground-secondary)]",
     computedState === "active" &&
       "bg-[var(--token-colors-background-subtle)] text-[var(--token-colors-foreground-primary)]",
     computedState === "focus" &&
-      "bg-transparent text-[var(--token-colors-foreground-secondary)] shadow-[0_0_0_2px_var(--token-focus-ring-default-inner),0_0_1px_3px_var(--token-focus-ring-default-outer)]",
+      "text-[var(--token-colors-foreground-secondary)] shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]",
     computedState === "disabled" &&
-      "pointer-events-none text-[var(--token-colors-foreground-quiet)]",
+      "pointer-events-none text-[var(--token-colors-foreground-subtle)]",
     className
   )
 
@@ -215,7 +215,7 @@ function NavItem({
 
   const rowClasses = cn(
     containerClasses,
-    "focus-visible:shadow-none has-[>[data-slot=nav-item-trigger]:focus-visible]:bg-transparent has-[>[data-slot=nav-item-trigger]:focus-visible]:shadow-[0_0_0_2px_var(--token-focus-ring-default-inner),0_0_1px_3px_var(--token-focus-ring-default-outer)]"
+    "focus-visible:shadow-none has-[>[data-slot=nav-item-trigger]:focus-visible]:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]"
   )
 
   return (
@@ -225,21 +225,6 @@ function NavItem({
       data-state={computedState}
       className={rowClasses}
     >
-      {isActive && (
-        <span
-          aria-hidden="true"
-          data-slot="nav-item-indicator"
-          className={cn(
-            "pointer-events-none absolute left-[4px] top-1/2 -translate-y-1/2",
-            "w-[var(--token-dimension-spacing-4,4px)] rounded-[30px]",
-            "bg-[var(--token-feedback-info-foreground,#0473eb)]",
-            size === "sm"
-              ? "h-[var(--token-dimension-spacing-12,12px)]"
-              : "h-[var(--token-dimension-spacing-16,16px)]"
-          )}
-        />
-      )}
-
       {to && !isDisabled ? (
         <NavLink
           to={to}
@@ -280,12 +265,12 @@ function NavItem({
               e.stopPropagation()
               actionConfig.onClick?.(e)
             }}
-            className="text-[var(--token-colors-foreground-secondary)]"
+            className="text-[var(--token-colors-foreground-tertiary)]"
           >
             {actionConfig.icon ?? (
               <HugeiconsIcon
                 icon={MoreHorizontalSquare01Icon}
-                size={16}
+                size={12}
                 color="currentColor"
                 strokeWidth={1.5}
               />
@@ -328,7 +313,7 @@ function NavGroup({
       aria-labelledby={hasVisibleTitle ? titleId : undefined}
       data-slot="nav-group"
       className={cn(
-        "flex w-full flex-col items-start gap-[var(--token-dimension-spacing-2,2px)]",
+        "flex w-full flex-col items-start gap-[var(--token-dimension-spacing-4,4px)]",
         className
       )}
       {...props}
@@ -349,7 +334,7 @@ function NavGroup({
                 "text-[length:var(--token-typography-font-size-12,12px)]",
                 "leading-[var(--token-typography-line-height-16,16px)]",
                 "tracking-[var(--token-typography-letter-spacing-normal,0px)] antialiased",
-                "text-[var(--token-colors-foreground-elevated)]"
+                "text-[var(--token-colors-foreground-tertiary)]"
               )}
             >
               {title}
@@ -377,7 +362,7 @@ function NavGroup({
 
       <div
         data-slot="nav-group-items"
-        className="flex w-full flex-col items-start gap-[var(--token-dimension-spacing-2,2px)]"
+        className="flex w-full flex-col items-start gap-[var(--token-dimension-spacing-4,4px)]"
       >
         {children}
       </div>

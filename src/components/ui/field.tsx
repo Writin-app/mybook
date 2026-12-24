@@ -249,7 +249,7 @@ function FieldDescription({
 }
 
 const fieldMessageVariants = cva(
-  "flex items-center gap-[var(--token-dimension-spacing-4)] font-[family-name:var(--token-typography-font-family-primary)] font-[number:var(--token-typography-font-weight-regular)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] tracking-[var(--token-typography-letter-spacing-normal)] antialiased",
+  "flex items-center gap-[var(--token-dimension-spacing-4)] font-[family-name:var(--token-typography-font-family-primary)] font-[number:var(--token-typography-font-weight-regular)] tracking-[var(--token-typography-letter-spacing-normal)] antialiased",
   {
     variants: {
       messageType: {
@@ -258,9 +258,15 @@ const fieldMessageVariants = cva(
         error: "text-[var(--token-colors-foreground-destructive-muted)]",
         success: "text-[var(--token-colors-foreground-positive-muted)]",
       },
+      size: {
+        sm: "text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)]",
+        md: "text-[length:var(--token-typography-font-size-14)] leading-[18px]",
+        lg: "text-[length:var(--token-typography-font-size-16)] leading-[var(--token-typography-line-height-20)]",
+      },
     },
     defaultVariants: {
       messageType: "info",
+      size: "sm",
     },
   }
 )
@@ -268,9 +274,13 @@ const fieldMessageVariants = cva(
 function FieldMessage({
   className,
   messageType = "info",
+  size = "sm",
   children,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof fieldMessageVariants>) {
+}: React.ComponentProps<"div"> &
+  VariantProps<typeof fieldMessageVariants> & {
+    size?: FieldTextSize
+  }) {
   const icon =
     messageType === "success"
       ? CheckmarkCircle02Icon
@@ -280,15 +290,18 @@ function FieldMessage({
           ? AlertDiamondIcon
           : InformationCircleIcon
 
+  const iconWrapperSize = size === "lg" ? "24" : size === "md" ? "20" : "16"
+
   return (
     <div
       data-slot="field-message"
       data-message-type={messageType}
+      data-size={size}
       role={messageType === "error" ? "alert" : undefined}
-      className={cn(fieldMessageVariants({ messageType }), className)}
+      className={cn(fieldMessageVariants({ messageType, size }), className)}
       {...props}
     >
-      <IconWrapper size="16" aria-hidden="true">
+      <IconWrapper size={iconWrapperSize} aria-hidden="true">
         <HugeiconsIcon icon={icon} strokeWidth={1.75} />
       </IconWrapper>
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</span>

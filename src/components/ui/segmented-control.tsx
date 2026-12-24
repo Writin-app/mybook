@@ -17,7 +17,7 @@ const SegmentedControlContext = React.createContext<{
 })
 
 const segmentedControlVariants = cva(
-  "relative inline-flex w-fit bg-[var(--token-colors-background-muted)] p-[var(--token-dimension-spacing-2)] font-[family-name:var(--token-typography-font-family-primary)] antialiased",
+  "relative inline-flex w-fit bg-[var(--token-colors-background-subtle)] p-[var(--token-dimension-spacing-2)] font-[family-name:var(--token-typography-font-family-primary)] antialiased",
   {
     variants: {
       orientation: {
@@ -68,7 +68,7 @@ const segmentedControlButtonVariants = cva(
     "font-[family-name:var(--token-typography-font-family-primary)] font-[number:var(--token-typography-font-weight-regular)] tracking-[var(--token-typography-letter-spacing-normal)] text-[var(--token-actions-secondary-foreground)] whitespace-nowrap antialiased",
     "transition-colors duration-200 outline-none select-none",
     "not-data-[checked]:hover:bg-[var(--token-actions-secondary-background-hover)]",
-    "focus-visible:ring-2 focus-visible:ring-[var(--token-focus-ring-brand)]",
+    "focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]",
     "data-[checked]:font-[number:var(--token-typography-font-weight-medium)]",
     "data-[disabled]:pointer-events-none data-[disabled]:text-[var(--token-actions-disabled-foreground)] data-[disabled]:hover:bg-transparent",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -76,10 +76,10 @@ const segmentedControlButtonVariants = cva(
   {
     variants: {
       size: {
-        xs: "h-[var(--token-dimension-size-24)] px-[var(--token-dimension-spacing-10)] py-[var(--token-dimension-spacing-4)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-[var(--token-dimension-size-32)] px-[var(--token-dimension-spacing-12)] py-[var(--token-dimension-spacing-4)] text-[length:var(--token-typography-font-size-14)] leading-[18px] [&_svg:not([class*='size-'])]:size-4",
-        md: "h-[var(--token-dimension-size-40)] px-[var(--token-dimension-spacing-16)] py-[var(--token-dimension-spacing-8)] text-[length:var(--token-typography-font-size-14)] leading-[18px] [&_svg:not([class*='size-'])]:size-4",
-        lg: "h-[var(--token-dimension-size-48)] px-[var(--token-dimension-spacing-20)] py-[var(--token-dimension-spacing-12)] text-[length:var(--token-typography-font-size-16)] leading-[var(--token-typography-line-height-20)] [&_svg:not([class*='size-'])]:size-4",
+        xs: "h-[var(--token-dimension-size-20)] px-[var(--token-dimension-spacing-10)] py-[var(--token-dimension-spacing-4)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-[28px] px-[var(--token-dimension-spacing-12)] py-[var(--token-dimension-spacing-4)] text-[length:var(--token-typography-font-size-14)] leading-[18px] [&_svg:not([class*='size-'])]:size-4",
+        md: "h-[36px] px-[var(--token-dimension-spacing-16)] py-[var(--token-dimension-spacing-8)] text-[length:var(--token-typography-font-size-14)] leading-[18px] [&_svg:not([class*='size-'])]:size-4",
+        lg: "h-[44px] px-[var(--token-dimension-spacing-20)] py-[var(--token-dimension-spacing-12)] text-[length:var(--token-typography-font-size-16)] leading-[var(--token-typography-line-height-20)] [&_svg:not([class*='size-'])]:size-4",
       },
       iconOnly: {
         true: "px-0",
@@ -87,10 +87,10 @@ const segmentedControlButtonVariants = cva(
       },
     },
     compoundVariants: [
-      { size: "xs", iconOnly: true, className: "size-[var(--token-dimension-size-24)]" },
-      { size: "sm", iconOnly: true, className: "size-[var(--token-dimension-size-32)]" },
-      { size: "md", iconOnly: true, className: "size-[var(--token-dimension-size-40)]" },
-      { size: "lg", iconOnly: true, className: "size-[var(--token-dimension-size-48)]" },
+      { size: "xs", iconOnly: true, className: "size-[var(--token-dimension-size-20)]" },
+      { size: "sm", iconOnly: true, className: "size-[28px]" },
+      { size: "md", iconOnly: true, className: "size-[36px]" },
+      { size: "lg", iconOnly: true, className: "size-[44px]" },
     ],
     defaultVariants: {
       size: "md",
@@ -222,7 +222,7 @@ function SegmentedControl({
             transform: `translate3d(${indicator.left}px, ${indicator.top}px, 0)`,
           }}
           className={cn(
-            "pointer-events-none absolute top-0 left-0 z-0 rounded-[var(--token-dimension-radius-rounded)] bg-[var(--token-colors-background-default)] shadow-[0_0_0_1px_var(--token-overlay-backdrop-edge),0_1px_1px_var(--token-overlay-backdrop-contact),0_2px_2px_var(--token-overlay-backdrop-ambient)]",
+            "pointer-events-none absolute top-0 left-0 z-0 rounded-[var(--token-dimension-radius-rounded)] bg-[var(--token-colors-background-canvas)]",
             animateSlide &&
               "transition-[transform,width,height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
           )}

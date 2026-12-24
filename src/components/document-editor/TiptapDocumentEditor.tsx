@@ -4027,7 +4027,7 @@ export function TiptapDocumentEditor({ fileId }: { fileId: string }) {
         <div
           className={documentPageClass}
           style={{
-            maxWidth: isFullWidth ? '100%' : '1536px',
+            maxWidth: isFullWidth ? '100%' : '900px',
             width: desktopPageWidth,
           }}
         >

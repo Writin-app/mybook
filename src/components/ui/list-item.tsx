@@ -100,7 +100,7 @@ const listItemVariants = cva(
     "group/list-item relative flex w-full overflow-hidden",
     "transition-colors duration-100",
     "outline-none",
-    "focus-visible:ring-2 focus-visible:ring-[var(--token-colors-border-focus)]",
+    "focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]",
     "cursor-pointer select-none",
   ],
   {
@@ -131,18 +131,21 @@ const listItemVariants = cva(
       },
       variant: {
         default:
-          "bg-[var(--token-colors-background-default)] border border-transparent hover:bg-[var(--token-colors-background-quiet)]",
-        muted: "bg-[var(--token-colors-background-quiet)] border border-transparent",
+          "bg-[var(--token-colors-background-canvas)] border border-transparent hover:bg-[var(--token-colors-background-subtle)]",
+        muted:
+          "bg-[var(--token-colors-background-surface)] border border-transparent hover:bg-[var(--token-colors-background-subtle)]",
         outline:
-          "bg-transparent border border-[var(--token-colors-border-primary)] hover:bg-[var(--token-colors-background-quiet)]",
+          "bg-[var(--token-colors-background-canvas)] border border-[var(--token-colors-border-default)] hover:bg-[var(--token-colors-background-subtle)]",
       },
       state: {
         default: "",
-        hover: "bg-[var(--token-colors-background-quiet)]",
-        focus: "ring-2 ring-[var(--token-colors-border-focus)]",
+        hover: "bg-[var(--token-colors-background-subtle)]",
+        focus:
+          "shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]",
         selected:
-          "bg-[var(--token-colors-background-informative-quiet,#eaf3ff)] border-[var(--token-colors-border-informative-subtle)]",
-        disabled: "opacity-50 pointer-events-none",
+          "bg-[var(--token-colors-background-informative-surface)] border-[var(--token-colors-border-informative)] hover:bg-[var(--token-colors-background-informative-surface)]",
+        disabled:
+          "bg-[var(--token-colors-background-surface)] border-[var(--token-colors-border-muted)] opacity-60 pointer-events-none",
       },
     },
     compoundVariants: [

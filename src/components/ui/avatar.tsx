@@ -22,18 +22,18 @@ const avatarSizePx: Record<AvatarSize, number> = {
 
 /** Icon inner size (px) inside fallback */
 const avatarIconSizePx: Record<AvatarSize, number> = {
-  xs:    12,
-  sm:    16,
-  md:    20,
-  lg:    24,
-  xl:    28,
-  "2xl": 36,
+  xs:    16,
+  sm:    20,
+  md:    24,
+  lg:    32,
+  xl:    32,
+  "2xl": 40,
 }
 
-/** Initials font size (px) */
+/** Initials / count font size (px) */
 const avatarTextSizePx: Record<AvatarSize, number> = {
-  xs:    10,
-  sm:    12,
+  xs:    12,
+  sm:    14,
   md:    16,
   lg:    20,
   xl:    22,
@@ -63,9 +63,9 @@ const avatarGroupOverlap: Record<AvatarSize, string> = {
 /** Ring width per avatar size for AvatarGroup */
 const avatarGroupRingWidth: Record<AvatarSize, string> = {
   xs:    "1px",
-  sm:    "2px",
+  sm:    "1.5px",
   md:    "2px",
-  lg:    "2px",
+  lg:    "2.5px",
   xl:    "3px",
   "2xl": "3px",
 }
@@ -96,15 +96,17 @@ function Avatar({
       data-variant={variant}
       style={{ width: px, height: px }}
       className={cn(
-        "group/avatar relative shrink-0 select-none overflow-hidden rounded-full",
+        "group/avatar relative shrink-0 select-none overflow-visible rounded-full outline-none",
         "transition-colors duration-100",
+        "focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]",
         variant === "filled" && [
-          "bg-[var(--token-colors-background-quiet)]",
-          "ring-1 ring-[var(--token-colors-border-primary)]",
+          "border border-solid border-[var(--token-colors-border-default)] bg-[var(--token-colors-background-surface)]",
+          "hover:bg-[var(--token-colors-background-muted)]",
+          "data-[disabled]:border-[var(--token-colors-border-muted)] data-[disabled]:bg-[var(--token-colors-background-surface)] data-[disabled]:hover:bg-[var(--token-colors-background-surface)]",
         ],
         variant === "empty" && [
-          "bg-transparent overflow-visible",
-          "ring-1 ring-dashed ring-[var(--token-colors-border-informative-subtle)]",
+          "border border-dashed border-[var(--token-colors-border-informative)] bg-[var(--token-colors-background-informative-surface)]",
+          "hover:bg-[var(--token-colors-background-informative-subtle)]",
         ],
         className
       )}
@@ -116,7 +118,7 @@ function Avatar({
         <StatusIndicator
           size={avatarStatusSize[size]}
           status={status}
-          className="absolute right-0 bottom-0 z-10 translate-x-1/4 translate-y-1/4"
+          className="absolute right-0 bottom-0 z-10"
         />
       )}
     </AvatarPrimitive.Root>
@@ -129,7 +131,7 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
-      className={cn("aspect-square size-full object-cover", className)}
+      className={cn("aspect-square size-full rounded-full object-cover", className)}
       {...props}
     />
   )
@@ -156,7 +158,7 @@ function AvatarFallback({
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
       className={cn(
-        "flex size-full items-center justify-center",
+        "flex size-full items-center justify-center rounded-full overflow-hidden",
         "text-[var(--token-colors-foreground-secondary)]",
         className
       )}
@@ -196,7 +198,7 @@ function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
       data-slot="avatar-badge"
       className={cn(
         "absolute right-0 bottom-0 z-10 inline-flex items-center justify-center",
-        "rounded-full ring-2 ring-[var(--token-colors-background-default)]",
+        "rounded-full ring-2 ring-[var(--token-colors-background-canvas)]",
         className
       )}
       {...props}
@@ -219,7 +221,7 @@ function AvatarAdd({
         <HugeiconsIcon
           icon={Add01Icon}
           size={iconPx}
-          color="var(--token-colors-border-informative-subtle)"
+          color="var(--token-colors-foreground-informative-muted)"
           strokeWidth={1.5}
         />
       </AvatarFallback>
@@ -270,10 +272,10 @@ function AvatarGroupItem({
   return (
     <Avatar
       size={size}
-      className={cn(className)}
+      className={cn("first:!ml-0", className)}
       style={{
         marginLeft: `var(--avatar-overlap, -12px)`,
-        boxShadow:  `0 0 0 var(--avatar-ring, 2px) var(--token-colors-background-default)`,
+        boxShadow:  `0 0 0 var(--avatar-ring, 2px) var(--token-colors-background-canvas)`,
         ...style,
       }}
       {...props}
@@ -306,16 +308,16 @@ function AvatarGroupCount({
         width:      px,
         height:     px,
         marginLeft: `var(--avatar-overlap, -12px)`,
-        boxShadow:  `0 0 0 var(--avatar-ring, 2px) var(--token-colors-background-default)`,
+        boxShadow:  `0 0 0 var(--avatar-ring, 2px) var(--token-colors-background-canvas)`,
         fontSize:   textPx,
         ...style,
       }}
       className={cn(
         "relative flex shrink-0 items-center justify-center rounded-full select-none",
-        "bg-[var(--token-colors-background-quiet)]",
+        "bg-[var(--token-colors-background-surface)]",
         "font-[family-name:var(--token-typography-font-family-primary)]",
         "font-[number:var(--token-typography-font-weight-semibold)]",
-        "text-[var(--token-colors-foreground-default-accent,#0473eb)] antialiased",
+        "text-[var(--token-colors-foreground-accent,#0473eb)] antialiased",
         className
       )}
       {...props}
