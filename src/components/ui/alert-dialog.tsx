@@ -61,7 +61,7 @@ function AlertDialogContent({
           data-size={size}
           data-align={resolvedAlign}
           className={cn(
-            "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] min-w-[280px] -translate-x-1/2 -translate-y-1/2 gap-[var(--token-dimension-spacing-16)] rounded-[var(--token-dimension-radius-12)] border border-[var(--token-overlay-border-primary)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-16)] text-[var(--token-overlay-foreground-primary)] shadow-[0_0_0_1px_var(--token-overlay-backdrop-edge),0_2px_6px_var(--token-overlay-backdrop-contact),0_6px_16px_var(--token-overlay-backdrop-ambient)] duration-100 outline-none data-[size=default]:max-w-[384px] data-[size=sm]:max-w-[320px] data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] min-w-[280px] -translate-x-1/2 -translate-y-1/2 gap-[var(--token-dimension-spacing-16)] overflow-hidden rounded-[var(--token-dimension-radius-12)] border border-[var(--token-overlay-border-primary)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-16)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-lg)] duration-100 outline-none data-[size=default]:max-w-[384px] data-[size=sm]:max-w-[320px] data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className
           )}
           {...props}
@@ -104,7 +104,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "-mx-[var(--token-dimension-spacing-16)] -mb-[var(--token-dimension-spacing-16)] flex flex-col-reverse gap-[var(--token-dimension-spacing-8)] rounded-b-[var(--token-dimension-radius-12)] border-t border-[var(--token-overlay-border-primary)] p-[var(--token-dimension-spacing-16)] group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
+        "-mx-[var(--token-dimension-spacing-16)] -mb-[var(--token-dimension-spacing-16)] flex flex-col-reverse gap-[var(--token-dimension-spacing-8)] rounded-b-[var(--token-dimension-radius-12)] border-t border-[var(--token-overlay-border-primary)] bg-[var(--token-overlay-background-secondary)] p-[var(--token-dimension-spacing-16)] group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
         className
       )}
       {...props}

@@ -2,6 +2,7 @@ import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 
 import { cn } from "@/lib/utils"
+import { IconWrapper } from "@/components/ui/icon-wrapper"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 
@@ -131,7 +132,7 @@ function DropdownMenuContent({
           ref={dragRef}
           data-slot="dropdown-menu-content"
           data-bottom-sheet={bottomSheet || undefined}
-          className={cn("z-50 max-h-(--available-height) min-w-[max(12rem,var(--anchor-width))] w-auto max-w-[min(320px,calc(100vw-2rem))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-[var(--token-dimension-radius-12)] border border-[var(--token-overlay-border-primary)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[0_0_0_1px_var(--token-overlay-backdrop-edge),0_2px_2px_var(--token-overlay-backdrop-contact),0_4px_4px_var(--token-overlay-backdrop-ambient)] duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95", className, bottomSheet && "w-full min-h-auto max-h-[90dvh] overscroll-contain rounded-b-none rounded-t-2xl p-3 pb-[max(1rem,env(safe-area-inset-bottom))] origin-bottom data-open:slide-in-from-bottom-4 data-closed:slide-out-to-bottom-4 data-open:zoom-in-100 data-closed:zoom-out-100 shadow-2xl [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-sm [&_[role=menuitem]]:px-3 [&_[role=menuitem]]:gap-2.5" )}
+          className={cn("z-50 max-h-(--available-height) min-w-[max(12rem,var(--anchor-width))] w-auto max-w-[min(320px,calc(100vw-2rem))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95", className, bottomSheet && "w-full min-h-auto max-h-[90dvh] overscroll-contain rounded-b-none rounded-t-2xl p-3 pb-[max(1rem,env(safe-area-inset-bottom))] origin-bottom data-open:slide-in-from-bottom-4 data-closed:slide-out-to-bottom-4 data-open:zoom-in-100 data-closed:zoom-out-100 shadow-2xl [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-sm [&_[role=menuitem]]:px-3 [&_[role=menuitem]]:gap-2.5" )}
           {...props}
         >
           {bottomSheet ? (
@@ -167,12 +168,12 @@ function DropdownMenuLabel({
       data-slot="dropdown-menu-label"
       data-inset={inset}
       className={cn(
-        "flex items-center gap-[var(--token-dimension-spacing-4)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-4)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] font-medium text-[var(--token-colors-foreground-elevated)] data-inset:pl-7",
+        "flex items-center gap-[var(--token-dimension-spacing-4)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-4)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] font-medium text-[var(--token-colors-foreground-tertiary)] data-inset:pl-7",
         className
       )}
       {...props}
     >
-      {leadingIcon ? <span className="shrink-0">{leadingIcon}</span> : null}
+      {leadingIcon ? <IconWrapper size="12" className="shrink-0">{leadingIcon}</IconWrapper> : null}
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {trailingAction ? <span className="shrink-0">{trailingAction}</span> : null}
     </div>
@@ -184,6 +185,7 @@ function DropdownMenuItem({
   inset,
   variant = "default",
   leadingIcon,
+  caption,
   trailingContent,
   children,
   ...props
@@ -191,6 +193,7 @@ function DropdownMenuItem({
   inset?: boolean
   variant?: "default" | "destructive"
   leadingIcon?: React.ReactNode
+  caption?: React.ReactNode
   trailingContent?: React.ReactNode
 }) {
   return (
@@ -199,13 +202,20 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "group/dropdown-menu-item relative flex cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none focus:bg-[var(--token-colors-background-muted)] focus:text-[var(--token-colors-foreground-primary)] active:bg-[var(--token-colors-background-subtle)] data-inset:pl-7 data-[variant=destructive]:text-[var(--token-colors-foreground-destructive-strong)] data-[variant=destructive]:focus:bg-[var(--token-feedback-destructive-background)] data-[variant=destructive]:focus:text-[var(--token-colors-foreground-destructive-strong)] data-disabled:pointer-events-none data-disabled:text-[var(--token-actions-disabled-foreground)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[variant=destructive]:*:[svg]:text-[var(--token-colors-foreground-destructive-strong)]",
+        "group/dropdown-menu-item relative flex cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] focus:text-[var(--token-colors-foreground-primary)] focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)] active:bg-[var(--token-colors-background-muted)] data-inset:pl-7 data-[variant=destructive]:text-[var(--token-feedback-destructive-foreground)] data-[variant=destructive]:hover:bg-[var(--token-colors-background-destructive-surface)] data-[variant=destructive]:focus:bg-[var(--token-colors-background-destructive-surface)] data-[variant=destructive]:focus:text-[var(--token-feedback-destructive-foreground)] data-disabled:pointer-events-none data-disabled:text-[var(--token-actions-disabled-foreground)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[variant=destructive]:[&_svg]:text-[var(--token-feedback-destructive-foreground)]",
         className
       )}
       {...props}
     >
-      {leadingIcon ? <span className="flex shrink-0 items-center justify-center">{leadingIcon}</span> : null}
-      {leadingIcon || trailingContent ? (
+      {leadingIcon ? <IconWrapper size="20" className="shrink-0">{leadingIcon}</IconWrapper> : null}
+      {caption ? (
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate">{children}</span>
+          <span className="truncate text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] text-[var(--token-colors-foreground-secondary)]">
+            {caption}
+          </span>
+        </span>
+      ) : leadingIcon || trailingContent ? (
         <span className="min-w-0 flex-1 truncate">{children}</span>
       ) : (
         children
@@ -234,7 +244,7 @@ function DropdownMenuSubTrigger({
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-7 data-popup-open:bg-accent data-popup-open:text-accent-foreground data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] focus:text-[var(--token-colors-foreground-primary)] focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)] active:bg-[var(--token-colors-background-muted)] not-data-[variant=destructive]:focus:**:text-[var(--token-colors-foreground-primary)] data-inset:pl-7 data-popup-open:bg-[var(--token-colors-background-subtle)] data-popup-open:text-[var(--token-colors-foreground-primary)] data-open:bg-[var(--token-colors-background-subtle)] data-open:text-[var(--token-colors-foreground-primary)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
@@ -259,7 +269,7 @@ function DropdownMenuSubContent({
   return (
     <DropdownMenuContent
       data-slot="dropdown-menu-sub-content"
-      className={cn("w-auto min-w-[96px] rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", className )}
+      className={cn("min-w-[96px]", className)}
       align={align}
       alignOffset={alignOffset}
       side={side}
@@ -287,7 +297,7 @@ function DropdownMenuCheckboxItem({
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
       className={cn(
-        "relative flex cursor-default items-start gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none focus:bg-[var(--token-colors-background-muted)] focus:text-[var(--token-colors-foreground-primary)] active:bg-[var(--token-colors-background-subtle)] data-inset:pl-7 data-disabled:pointer-events-none data-disabled:text-[var(--token-actions-disabled-foreground)] [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative flex cursor-default items-start gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] focus:text-[var(--token-colors-foreground-primary)] focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)] active:bg-[var(--token-colors-background-muted)] data-inset:pl-7 data-disabled:pointer-events-none data-disabled:text-[var(--token-actions-disabled-foreground)] [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
       checked={checked}
@@ -302,7 +312,7 @@ function DropdownMenuCheckboxItem({
             "flex size-[14px] items-center justify-center rounded-[var(--token-dimension-radius-4,4px)] border transition-colors",
             checked
               ? "border-[var(--token-colors-background-informative)] bg-[var(--token-colors-background-informative)] text-[var(--token-colors-foreground-primary-inverse,#ffffff)]"
-              : "border-[var(--token-colors-border-secondary)] bg-[var(--token-actions-outline-background,white)]"
+              : "border-[var(--token-colors-border-subtle)] bg-[var(--token-actions-outline-background,white)]"
           )}
         >
           <MenuPrimitive.CheckboxItemIndicator>
@@ -351,7 +361,7 @@ function DropdownMenuRadioItem({
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
       className={cn(
-        "relative flex cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none focus:bg-[var(--token-colors-background-muted)] focus:text-[var(--token-colors-foreground-primary)] active:bg-[var(--token-colors-background-subtle)] data-inset:pl-7 data-disabled:pointer-events-none data-disabled:text-[var(--token-actions-disabled-foreground)] [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative flex cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] focus:text-[var(--token-colors-foreground-primary)] focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)] active:bg-[var(--token-colors-background-muted)] data-inset:pl-7 data-disabled:pointer-events-none data-disabled:text-[var(--token-actions-disabled-foreground)] [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
       {...props}
@@ -387,7 +397,7 @@ function DropdownMenuSeparator({
     <MenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
       className={cn(
-        "-mx-[var(--token-dimension-spacing-4)] my-[var(--token-dimension-spacing-4)] h-px bg-[var(--token-colors-border-primary)]",
+        "-mx-[var(--token-dimension-spacing-4)] my-[var(--token-dimension-spacing-4)] h-px bg-[var(--token-colors-border-default)]",
         className
       )}
       {...props}
@@ -403,7 +413,7 @@ function DropdownMenuShortcut({
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        "ml-auto text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] tracking-[var(--token-typography-letter-spacing-normal)] text-[var(--token-colors-foreground-elevated)]",
+        "ml-auto text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] tracking-[var(--token-typography-letter-spacing-normal)] text-[var(--token-colors-foreground-tertiary)]",
         className
       )}
       {...props}
@@ -411,12 +421,15 @@ function DropdownMenuShortcut({
   )
 }
 
+const DropdownMenuGroupTitle = DropdownMenuLabel
+
 export {
   DropdownMenu,
   DropdownMenuPortal,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuGroupTitle,
   DropdownMenuLabel,
   DropdownMenuItem,
   DropdownMenuCheckboxItem,

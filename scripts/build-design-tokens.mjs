@@ -74,40 +74,59 @@ const tabletDimension = flatten(await load('dimension/dimension-tablet.tokens.js
 const mobileDimension = flatten(await load('dimension/dimension-mobile.tokens.json'))
 
 const modeAliases = [
-  ['background', ['colors', 'background', 'default']],
+  ['background', ['colors', 'background', 'canvas']],
   ['foreground', ['colors', 'foreground', 'primary']],
-  ['card', ['colors', 'background', 'default']],
+  ['card', ['colors', 'background', 'canvas']],
   ['card-foreground', ['colors', 'foreground', 'primary']],
-  ['popover', ['colors', 'background', 'default']],
+  ['popover', ['colors', 'background', 'canvas']],
   ['popover-foreground', ['colors', 'foreground', 'primary']],
   ['primary', ['actions', 'primary', 'background']],
   ['primary-foreground', ['actions', 'primary', 'foreground']],
   ['secondary', ['colors', 'background', 'subtle']],
   ['secondary-foreground', ['colors', 'foreground', 'primary']],
-  ['muted', ['colors', 'background', 'quiet']],
+  ['muted', ['colors', 'background', 'surface']],
   ['muted-foreground', ['colors', 'foreground', 'secondary']],
   ['accent', ['colors', 'background', 'subtle']],
   ['accent-foreground', ['colors', 'foreground', 'primary']],
   ['destructive', ['colors', 'background', 'destructive-strong']],
   ['destructive-foreground', ['actions', 'destructive', 'foreground']],
-  ['border', ['colors', 'border', 'primary']],
-  ['input', ['colors', 'border', 'secondary']],
+  ['border', ['colors', 'border', 'default']],
+  ['input', ['colors', 'border', 'subtle']],
   ['ring', ['focus-ring', 'default-inner']],
-  ['sidebar', ['colors', 'background', 'default']],
+  ['sidebar', ['colors', 'background', 'canvas']],
   ['sidebar-foreground', ['colors', 'foreground', 'primary']],
   ['sidebar-primary', ['actions', 'primary', 'background']],
   ['sidebar-primary-foreground', ['actions', 'primary', 'foreground']],
-  ['sidebar-accent', ['colors', 'background', 'quiet']],
+  ['sidebar-accent', ['colors', 'background', 'surface']],
   ['sidebar-accent-foreground', ['colors', 'foreground', 'primary']],
-  ['sidebar-border', ['colors', 'border', 'primary']],
+  ['sidebar-border', ['colors', 'border', 'default']],
   ['sidebar-ring', ['focus-ring', 'default-inner']],
+]
+
+// Backward-compatible aliases for tokens renamed in WDS v2
+const legacyModeAliases = [
+  ['token-colors-background-default', 'token-colors-background-canvas'],
+  ['token-colors-background-default-inverse', 'token-colors-background-canvas-inverse'],
+  ['token-colors-background-quiet', 'token-colors-background-surface'],
+  ['token-colors-background-informative-quiet', 'token-colors-background-informative-surface'],
+  ['token-colors-border-primary', 'token-colors-border-default'],
+  ['token-colors-border-secondary', 'token-colors-border-subtle'],
+  ['token-colors-border-elevated', 'token-colors-border-muted'],
+  ['token-colors-foreground-elevated', 'token-colors-foreground-tertiary'],
+  ['token-colors-foreground-quiet', 'token-colors-foreground-subtle'],
+  ['token-actions-outline-background-selected', 'token-actions-outline-background-active'],
+  ['token-actions-outline-foreground-selected', 'token-actions-outline-foreground-active'],
+  ['token-actions-secondary-background-selected', 'token-actions-secondary-background-active'],
+  ['token-actions-secondary-foreground-selected', 'token-actions-secondary-foreground-active'],
+  ['token-actions-ghost-background-selected', 'token-actions-ghost-background-active'],
+  ['token-actions-ghost-foreground-selected', 'token-actions-ghost-foreground-active'],
 ]
 
 function aliasLines() {
   const appAliases = [
-    ['app-border', 'token-colors-border-primary'],
-    ['app-surface', 'token-colors-background-default'],
-    ['app-subtle', 'token-colors-background-quiet'],
+    ['app-border', 'token-colors-border-default'],
+    ['app-surface', 'token-colors-background-canvas'],
+    ['app-subtle', 'token-colors-background-surface'],
     ['focus-ring', 'token-focus-ring-brand'],
     ['radius-control', 'token-dimension-radius-10'],
     ['radius-surface', 'token-dimension-radius-12'],
@@ -118,6 +137,7 @@ function aliasLines() {
     return `  --${name}: var(--token-${tokenName});`
   })
   for (const [name, target] of appAliases) lines.push(`  --${name}: var(--${target});`)
+  for (const [name, target] of legacyModeAliases) lines.push(`  --${name}: var(--${target});`)
   lines.push('  --chart-1: var(--token-blue-300);')
   lines.push('  --chart-2: var(--token-blue-500);')
   lines.push('  --chart-3: var(--token-blue-700);')
@@ -149,10 +169,18 @@ for (const file of borderFiles.filter((name) => name.endsWith('.json'))) {
   if (scale && entries[0]) standaloneBorders.push([[`standalone-${scale}`], entries[0][1]])
 }
 
+const legacyNeutralAliases = primitiveColors
+  .filter(([path]) => path[0] === 'neutral' && path.length === 2)
+  .map(([, , shade = ''], i) => {
+    const step = primitiveColors.filter(([p]) => p[0] === 'neutral' && p.length === 2)[i][0][1]
+    return `  --token-graphite-neutral-${kebab(step)}: var(--token-neutral-${kebab(step)});`
+  })
+
 const content = [
   '/* Generated from src/styles/design-tokens/source. Run npm run tokens:build. */',
   ':root {',
   ...tokensBlock(primitiveColors),
+  ...legacyNeutralAliases,
   ...tokensBlock(desktopType, ['typography']),
   ...tokensBlock(desktopDimension, ['dimension']),
   ...tokensBlock(standaloneBorders, ['border-width']),

@@ -64,7 +64,7 @@ const toastVariants = cva(
     "group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom",
     "rounded-[var(--token-dimension-radius-16)] border border-solid",
     "font-[family-name:var(--token-typography-font-family-primary)] antialiased",
-    "shadow-[0_0_0_0_var(--token-overlay-backdrop-edge),0_2px_4px_0_var(--token-overlay-backdrop-contact),0_4px_8px_0_var(--token-overlay-backdrop-ambient)]",
+    "shadow-[var(--token-shadow-floating-md)]",
     "will-change-transform outline-none select-none focus-visible:ring-2 focus-visible:ring-[var(--token-focus-ring-brand)]",
     "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
     "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]",

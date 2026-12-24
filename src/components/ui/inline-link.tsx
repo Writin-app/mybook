@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { IconWrapper } from "@/components/ui/icon-wrapper"
 
 const inlineLinkVariants = cva(
-  "inline-flex w-fit items-center gap-[var(--token-dimension-spacing-8)] font-[family-name:var(--token-typography-font-family-primary)] font-medium tracking-[var(--token-typography-letter-spacing-normal)] antialiased whitespace-nowrap transition-colors outline-none decoration-from-font underline-offset-2 focus-visible:rounded-[var(--token-dimension-radius-4)] focus-visible:shadow-[0_0_0_2px_var(--token-focus-ring-default-inner),0_0_1px_3px_var(--token-focus-ring-default-outer)] aria-disabled:pointer-events-none aria-disabled:text-[var(--token-actions-disabled-foreground)]",
+  "inline-flex w-fit items-center gap-[var(--token-dimension-spacing-8)] font-[family-name:var(--token-typography-font-family-primary)] font-medium tracking-[var(--token-typography-letter-spacing-normal)] antialiased whitespace-nowrap transition-colors outline-none decoration-from-font underline-offset-2 focus-visible:rounded-[var(--token-dimension-radius-4)] focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)] aria-disabled:pointer-events-none aria-disabled:text-[var(--token-actions-disabled-foreground)]",
   {
     variants: {
       variant: {
@@ -49,7 +49,7 @@ function InlineLink({
   children,
   ...props
 }: InlineLinkProps) {
-  const iconSize = size === "lg" ? "20" : "16"
+  const iconSize = size === "lg" ? "24" : size === "md" ? "20" : "16"
 
   return useRender({
     defaultTagName: "a",

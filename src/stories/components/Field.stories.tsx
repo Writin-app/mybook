@@ -11,6 +11,7 @@ import {
   FieldMessage,
   type FieldSize,
   type FieldState,
+  type FieldTextSize,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -33,6 +34,7 @@ type FieldPlaygroundArgs = {
   showDescription: boolean
   description: string
   showFeedback: boolean
+  messageSize: FieldTextSize
   feedbackMessage: string
 }
 
@@ -46,6 +48,7 @@ function FieldPlayground({
   showDescription,
   description,
   showFeedback,
+  messageSize,
   feedbackMessage,
 }: FieldPlaygroundArgs) {
   const [enabled, setEnabled] = useState(false)
@@ -132,7 +135,7 @@ function FieldPlayground({
 
         {showFeedback && (
           <FieldFeedback>
-            <FieldMessage messageType={messageType}>
+            <FieldMessage size={messageSize} messageType={messageType}>
               {feedbackMessage}
             </FieldMessage>
           </FieldFeedback>
@@ -155,6 +158,7 @@ const meta = {
     showDescription: true,
     description: "Field description",
     showFeedback: true,
+    messageSize: "sm",
     feedbackMessage: "FieldMessage",
   },
   argTypes: {
@@ -176,6 +180,10 @@ const meta = {
     showDescription: { control: "boolean" },
     description: { control: "text" },
     showFeedback: { control: "boolean" },
+    messageSize: {
+      control: "inline-radio",
+      options: ["sm", "md", "lg"],
+    },
     feedbackMessage: { control: "text" },
   },
 } satisfies Meta<FieldPlaygroundArgs>

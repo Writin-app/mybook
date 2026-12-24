@@ -74,7 +74,7 @@ function DialogContent({
           data-size={size}
           data-scrollable={scrollableContent ? "true" : undefined}
           className={cn(
-            "group/dialog-content fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-[var(--token-dimension-spacing-16)] has-[>[data-slot=dialog-body]]:gap-0 rounded-[var(--token-dimension-radius-12)] border border-[var(--token-overlay-border-primary)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-16)] font-[family-name:var(--token-typography-font-family-primary)] text-sm text-[var(--token-overlay-foreground-primary)] antialiased shadow-[0_0_0_1px_var(--token-overlay-backdrop-edge),0_2px_6px_var(--token-overlay-backdrop-contact),0_6px_16px_var(--token-overlay-backdrop-ambient)] duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "group/dialog-content fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-[var(--token-dimension-spacing-16)] has-[>[data-slot=dialog-body]]:gap-0 overflow-hidden rounded-[var(--token-dimension-radius-12)] border border-[var(--token-overlay-border-primary)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-16)] font-[family-name:var(--token-typography-font-family-primary)] text-sm text-[var(--token-overlay-foreground-primary)] antialiased shadow-[var(--token-shadow-floating-lg)] duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             DIALOG_SIZE_CLASSES[size],
             className
           )}
@@ -180,7 +180,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-[var(--token-dimension-spacing-16)] -mb-[var(--token-dimension-spacing-16)] flex flex-col-reverse gap-[var(--token-dimension-spacing-8)] border-t border-[var(--token-overlay-border-primary)] p-[var(--token-dimension-spacing-16)] sm:flex-row sm:items-center sm:justify-end",
+        "-mx-[var(--token-dimension-spacing-16)] -mb-[var(--token-dimension-spacing-16)] flex flex-col-reverse gap-[var(--token-dimension-spacing-8)] rounded-b-[var(--token-dimension-radius-12)] border-t border-[var(--token-overlay-border-primary)] p-[var(--token-dimension-spacing-16)] sm:flex-row sm:items-center sm:justify-end",
         className
       )}
       {...props}

@@ -76,15 +76,15 @@ describe('AppLayout sidebar favorites', () => {
       </MemoryRouter>,
     )
     expect(screen.queryByRole('button', { name: 'Go back' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open' })).not.toBeInTheDocument()
   })
 
   it('keeps the Favorites section empty when there are no favorites', () => {
     renderLayout()
 
-    expect(screen.getByText('Favorites')).toBeInTheDocument()
+    expect(screen.getByText('Your favorites')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Open favorite/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'See all favorites' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'View all' })).not.toBeInTheDocument()
   })
 
   it('shows active favorite files and folders and excludes trashed favorites', () => {
@@ -107,7 +107,7 @@ describe('AppLayout sidebar favorites', () => {
     expect(screen.queryByRole('link', { name: 'Open favorite document Plain doc' })).not.toBeInTheDocument()
   })
 
-  it('shows at most five favorites directly and exposes More when more exist', () => {
+  it('shows all favorites in the sidebar and exposes View all when favorites exist', () => {
     mockLibraryData.files = Array.from({ length: 6 }, (_, index) => file({
       id: `doc-${index + 1}`,
       name: `Favorite ${index + 1}`,
@@ -117,9 +117,8 @@ describe('AppLayout sidebar favorites', () => {
 
     renderLayout()
 
-    expect(screen.getAllByRole('link', { name: /Open favorite document Favorite/i })).toHaveLength(5)
-    expect(screen.queryByText('Favorite 1')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/favorites')
+    expect(screen.getAllByRole('link', { name: /Open favorite document Favorite/i })).toHaveLength(6)
+    expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/folders?tab=favorites')
   })
 
   it('navigates favorite files and folders by stable ID', () => {
@@ -169,9 +168,9 @@ describe('AppLayout sidebar favorites', () => {
 
     renderLayout()
 
-    fireEvent.click(screen.getByRole('link', { name: 'See all' }))
+    fireEvent.click(screen.getByRole('link', { name: 'View all' }))
 
-    expect(screen.getByText('Favorites page')).toBeInTheDocument()
+    expect(screen.getByText('Library page')).toBeInTheDocument()
   })
 
   it('renders nested breadcrumbs in AppHeader for folders with no rename trigger and shows favorite and more actions', () => {
@@ -198,9 +197,14 @@ describe('AppLayout sidebar favorites', () => {
     // Breadcrumbs should be navigation only, not editable buttons with "Rename Reports"
     expect(screen.queryByRole('button', { name: /Rename Reports/i })).not.toBeInTheDocument()
 
-    // Keep the sidebar control on desktop and use Back only on mobile.
-    expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveClass('hidden', 'md:inline-flex')
+    // Sidebar toggle lives inside the open sidebar on desktop, and moves to AppHeader when closed.
+    expect(screen.queryByRole('button', { name: 'Open' })).not.toBeInTheDocument()
+    const closeNavButton = screen.getByRole('button', { name: 'Close' })
+    expect(closeNavButton).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Go back' })).toHaveClass('md:hidden')
+
+    fireEvent.click(closeNavButton)
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveClass('hidden', 'md:inline-flex')
 
     // Favorite and More actions in header
     expect(screen.getByRole('button', { name: 'Add to favorites' })).toBeInTheDocument()
@@ -229,7 +233,7 @@ describe('AppLayout sidebar favorites', () => {
     expect(screen.queryByRole('button', { name: 'Go back' })).not.toBeInTheDocument()
   })
 
-  it('renders Library title and no breadcrumbs on the main Library route', () => {
+  it('renders Library breadcrumb and no title heading on the main Library route', () => {
     render(
       <MemoryRouter initialEntries={['/folders']}>
         <Routes>
@@ -240,8 +244,15 @@ describe('AppLayout sidebar favorites', () => {
       </MemoryRouter>
     )
 
-    expect(screen.queryByRole('navigation', { name: 'breadcrumb' })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Library' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('Library')
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+  })
+
+  it('renders All files breadcrumb and no title heading on /home', () => {
+    renderLayout()
+
+    expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('All files')
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
   })
 
   it('opens Google connect modal in-place when clicking Connect Cloud Vault in local workspace', () => {
@@ -296,7 +307,7 @@ describe('AppLayout sidebar favorites', () => {
     fireEvent.click(vaultButton)
 
     expect(screen.getByText('Create vault')).toBeInTheDocument()
-    expect(screen.getByText('Export full vault')).toBeInTheDocument()
+    expect(screen.getByText('Export vault')).toBeInTheDocument()
 
     fireEvent.click(screen.getByText('Create vault'))
     expect(await screen.findByRole('dialog', { name: 'Add New Workspace' })).toBeInTheDocument()
@@ -349,6 +360,7 @@ function layoutTree() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route path="/home" element={<p>Home page</p>} />
+          <Route path="/folders" element={<p>Library page</p>} />
           <Route path="/favorites" element={<p>Favorites page</p>} />
           <Route path="/folders/:folderId" element={<p>Folder page</p>} />
           <Route path="/document/:documentId" element={<p>Document page</p>} />

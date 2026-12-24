@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { StatusIndicator } from "@/components/ui/status-indicator"
 import type { StatusIndicatorSize, StatusIndicatorStatus } from "@/components/ui/status-indicator"
 
@@ -33,7 +35,15 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Playground: Story = {}
+export const Playground: Story = {
+  render: (args) => (
+    <StatusIndicator {...args}>
+      {args.withIcon ? (
+        <HugeiconsIcon aria-hidden="true" icon={Tick02Icon} strokeWidth={2.5} />
+      ) : null}
+    </StatusIndicator>
+  ),
+}
 
 export const AllStatuses: Story = {
   name: "All Statuses",
@@ -78,6 +88,26 @@ export const Grid: Story = {
           </span>
           {(["xs", "sm", "md", "lg", "xl", "2xl"] as StatusIndicatorSize[]).map((size) => (
             <StatusIndicator key={size} size={size} status={status} />
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+}
+
+export const WithIcons: Story = {
+  name: "With Icons (lg / xl / 2xl)",
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {(["offline", "online", "away", "busy"] as StatusIndicatorStatus[]).map((status) => (
+        <div key={status} className="flex items-center gap-4">
+          <span className="w-16 text-xs text-[var(--token-colors-foreground-secondary)] capitalize font-[family-name:var(--token-typography-font-family-primary)]">
+            {status}
+          </span>
+          {(["lg", "xl", "2xl"] as StatusIndicatorSize[]).map((size) => (
+            <StatusIndicator key={size} size={size} status={status} withIcon>
+              <HugeiconsIcon aria-hidden="true" icon={Tick02Icon} strokeWidth={2.5} />
+            </StatusIndicator>
           ))}
         </div>
       ))}

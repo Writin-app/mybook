@@ -120,7 +120,7 @@ const meta = {
     showCenterLeftActions: { control: 'boolean', description: 'Show or hide the entire center-left icon action group.' },
     centerLeftActions: { control: 'object', description: 'Icon buttons placed in the center-left zone (e.g. formatting shortcuts). Each item needs `id`, `icon`, `label` and an optional `onPress`.' },
     showTrailingActions: { control: 'boolean', description: 'Show or hide the entire trailing actions group (Add New, Share, Favorite, More + slot).' },
-    addNewAction: { control: 'boolean', description: '**Trailing action.** Shows a (+) button that opens a dropdown to create a new Document. Defaults to `true`.' },
+    addNewAction: { control: 'boolean', description: '**Trailing action.** On desktop, renders ghost buttons for `Document`, `Folder`, and `Import file`. On mobile, shows the `Create or import` dropdown button. Defaults to `true`.' },
     shareAction: { control: 'boolean', description: '**Trailing action.** Shows a share button that opens a dialog to copy the current page URL.' },
     favoriteAction: { control: 'boolean', description: '**Trailing action.** Shows a star button. Controlled via `isFavorite` and `onFavorite`.' },
     moreAction: { control: 'boolean', description: '**Trailing action.** Shows a ••• button that opens a dropdown. Populate it via `moreContent`.' },
@@ -402,7 +402,7 @@ export const Overview: Story = {
             <tbody className="divide-y divide-border px-3">
               <PropRow name="status" type='"saving" | "saved" | undefined' description="Autosave indicator. Sits outside the trailing group with a 12 px gap." />
               <PropRow name="showTrailingActions" type="boolean" defaultVal="true" description="Show or hide the entire trailing actions group." />
-              <PropRow name="addNewAction" type="boolean" defaultVal="true" description="(+) button — opens a dropdown to create a new Document." />
+              <PropRow name="addNewAction" type="boolean" defaultVal="true" description="Desktop: Document / Folder / Import file ghost buttons. Mobile: Create or import dropdown." />
               <PropRow name="shareAction" type="boolean" defaultVal="false" description="Share button — opens a link-copy dialog." />
               <PropRow name="favoriteAction" type="boolean" defaultVal="false" description="Star button — controlled via isFavorite + onFavorite." />
               <PropRow name="moreAction" type="boolean" defaultVal="false" description="••• button — opens a dropdown populated via moreContent." />

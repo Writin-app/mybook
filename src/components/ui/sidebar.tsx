@@ -7,6 +7,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
@@ -258,18 +259,20 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      className={cn(className)}
+      className={cn("size-8 shrink-0 rounded-full text-[var(--token-colors-foreground-tertiary)]", className)}
       onClick={(event) => {
         onClick?.(event)
         toggleSidebar()
       }}
       {...props}
     >
-      <img
-        src={state === 'collapsed' ? '/icons/sidebar-right.svg' : '/icons/sidebar-left.svg'}
-        alt=""
+      <span
         aria-hidden="true"
-        className="size-4"
+        className="size-5 bg-current [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+        style={{
+          maskImage: `url(${state === 'collapsed' ? '/icons/sidebar-left-collapsed.svg' : '/icons/sidebar-left-expanded.svg'})`,
+          WebkitMaskImage: `url(${state === 'collapsed' ? '/icons/sidebar-left-collapsed.svg' : '/icons/sidebar-left-expanded.svg'})`,
+        }}
       />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
@@ -402,7 +405,7 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "flex h-8 shrink-0 items-center rounded-xl px-3 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-3 [&>svg]:size-4 [&>svg]:shrink-0",
+          "flex h-auto shrink-0 items-center justify-between gap-[var(--token-dimension-spacing-4)] rounded-xl px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-4)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] font-[number:var(--token-typography-font-weight-medium)] text-[var(--token-colors-foreground-tertiary)] ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-3 [&>svg]:size-4 [&>svg]:shrink-0",
           className
         ),
       },
@@ -482,16 +485,22 @@ const sidebarMenuButtonVariants = cva(
     variants: {
       variant: {
         default: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        navigation:
-          "relative gap-1.5 rounded-lg px-3 py-1.5 font-editor text-[14px] leading-[18px] text-[color:var(--sidebar-nav-foreground)] hover:bg-[var(--sidebar-nav-hover)] hover:text-[color:var(--sidebar-nav-foreground)] focus-visible:bg-background focus-visible:ring-0 focus-visible:shadow-[0_0_0_2px_var(--sidebar-nav-focus-inner),0_0_1px_3px_var(--sidebar-nav-focus-outer)] data-active:bg-[var(--sidebar-nav-active)] data-active:font-medium data-active:text-[color:var(--sidebar-nav-active-foreground)] data-active:before:absolute data-active:before:left-1 data-active:before:top-1/2 data-active:before:h-3 data-active:before:w-1 data-active:before:-translate-y-1/2 data-active:before:rounded-full data-active:before:bg-[var(--sidebar-nav-indicator)]",
+        navigation: [
+          "relative gap-[var(--token-dimension-spacing-6)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-12)] py-[var(--token-dimension-spacing-6)] font-[family-name:var(--token-typography-font-family-primary)] font-[number:var(--token-typography-font-weight-medium)] text-[var(--token-colors-foreground-secondary)] antialiased",
+          "hover:bg-[var(--token-colors-background-subtle)] hover:text-[var(--token-colors-foreground-secondary)]",
+          "focus-visible:bg-[var(--token-colors-background-canvas)] focus-visible:ring-0 focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]",
+          "data-active:bg-[var(--token-colors-background-subtle)] data-active:font-[number:var(--token-typography-font-weight-medium)] data-active:text-[var(--token-colors-foreground-primary)]",
+          "data-active:before:absolute data-active:before:left-[var(--token-dimension-spacing-4)] data-active:before:top-1/2 data-active:before:h-[var(--token-dimension-spacing-12)] data-active:before:w-[var(--token-dimension-spacing-4)] data-active:before:-translate-y-1/2 data-active:before:rounded-full data-active:before:bg-[var(--token-feedback-info-foreground)]",
+          "disabled:text-[var(--token-colors-foreground-subtle)] aria-disabled:text-[var(--token-colors-foreground-subtle)]",
+        ].join(" "),
         outline:
           "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
       },
       size: {
         default: "h-8 text-sm",
-        sm: "h-7 text-xs",
-        md: "h-10 text-base leading-5",
-        nav: "h-8 text-[14px] leading-[18px]",
+        sm: "h-[var(--token-dimension-size-32)] text-[length:var(--token-typography-font-size-14)] leading-[18px] [&_svg:not([class*='size-'])]:size-4",
+        md: "h-[var(--token-dimension-size-40)] text-[length:var(--token-typography-font-size-16)] leading-[var(--token-typography-line-height-20)] [&_svg:not([class*='size-'])]:size-5 data-active:before:h-[var(--token-dimension-spacing-16)]",
+        nav: "h-[var(--token-dimension-size-32)] text-[length:var(--token-typography-font-size-14)] leading-[18px] [&_svg:not([class*='size-'])]:size-4",
         lg: "h-12 px-3 text-sm group-data-[collapsible=icon]:p-0!",
       },
     },
@@ -600,6 +609,49 @@ function SidebarMenuBadge({
       )}
       {...props}
     />
+  )
+}
+
+export type SidebarNavTrailingType = "badge" | "count" | "kbd"
+
+function SidebarNavTrailing({
+  type = "badge",
+  size = "sm",
+  disabled = false,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div"> & {
+  type?: SidebarNavTrailingType
+  size?: "sm" | "md"
+  disabled?: boolean
+}) {
+  return (
+    <div
+      data-slot="sidebar-nav-trailing"
+      data-type={type}
+      data-size={size}
+      className={cn(
+        "flex shrink-0 flex-col items-center justify-center group-data-[collapsible=icon]:hidden",
+        disabled && "opacity-30",
+        className
+      )}
+      {...props}
+    >
+      {type === "kbd" ? (
+        <kbd className="font-[family-name:var(--token-typography-font-family-primary)] font-[number:var(--token-typography-font-weight-regular)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] text-[var(--token-colors-foreground-tertiary)]">
+          {children}
+        </kbd>
+      ) : (
+        <Badge
+          variant={type === "count" ? "secondary" : "default"}
+          emphasis="strong"
+          size={size}
+        >
+          {children}
+        </Badge>
+      )}
+    </div>
   )
 }
 
@@ -721,6 +773,7 @@ export {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  SidebarNavTrailing,
   SidebarProvider,
   SidebarRail,
   SidebarSeparator,

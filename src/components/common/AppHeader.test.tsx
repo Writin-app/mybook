@@ -42,17 +42,24 @@ describe('AppHeader', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Save now' }))
     expect(onMore).toHaveBeenCalledOnce()
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: 'Create or import' }))
-    expect(screen.getByRole('menu').hasAttribute('data-bottom-sheet')).toBe(width < 768)
-    expect(!!document.querySelector('[data-slot="dropdown-menu-backdrop"]')).toBe(width < 768)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Document' }))
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    if (width < 768) {
+      fireEvent.click(screen.getByRole('button', { name: 'Create or import' }))
+      expect(screen.getByRole('menu').hasAttribute('data-bottom-sheet')).toBe(true)
+      expect(!!document.querySelector('[data-slot="dropdown-menu-backdrop"]')).toBe(true)
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Document' }))
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    } else {
+      expect(screen.getByRole('button', { name: 'Document' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Folder' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Import file' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Create or import' })).toBeNull()
+    }
   })
 
   it.each([375, 768, 1280])('hides opted-in leading controls and breadcrumbs only on mobile at %ipx', (width) => {
     vi.stubGlobal('innerWidth', width)
     render(<AppHeader hideLeadingOnMobile hideBreadcrumbsOnMobile onBack={vi.fn()} breadcrumbs={[{ label: 'Draft' }]} />)
-    expect(!!screen.queryByRole('button', { name: 'Open navigation' })).toBe(width >= 768)
+    expect(!!screen.queryByRole('button', { name: 'Open' })).toBe(width >= 768)
     expect(!!screen.queryByRole('button', { name: 'Go back' })).toBe(width >= 768)
     expect(!!screen.queryByRole('navigation', { name: 'breadcrumb' })).toBe(width >= 768)
   })
@@ -141,7 +148,7 @@ describe('AppHeader', () => {
     const { rerender } = render(
       <AppHeader leadingAction="sidebar" onSidebarToggle={onSidebarToggle} onBack={onBack} />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
     expect(onSidebarToggle).toHaveBeenCalledOnce()
     expect(onBack).not.toHaveBeenCalled()
 
@@ -152,12 +159,12 @@ describe('AppHeader', () => {
 
   it('omits leading button when leadingAction is none', () => {
     render(<AppHeader leadingAction="none" />)
-    expect(screen.queryByRole('button', { name: /Open navigation|Go back/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Open|Go back/ })).toBeNull()
   })
 
   it('disables leading button when handler is missing', () => {
     render(<AppHeader leadingAction="sidebar" />)
-    expect(screen.getByRole('button', { name: 'Open navigation' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Open' })).toBeDisabled()
   })
 
   it('opens share and More interfaces and calls the favorite callback', () => {
@@ -204,12 +211,12 @@ describe('AppHeader', () => {
     )
     const favButton = screen.getByRole('button', { name: 'Remove from favorites' })
     expect(favButton).toHaveAttribute('aria-pressed', 'true')
-    expect(container.querySelector('.text-amber-500')).toBeTruthy()
+    expect(container.querySelector('.fill-current')).toBeTruthy()
 
     rerender(<AppHeader favoriteAction isFavorite={false} />)
     const unfavButton = screen.getByRole('button', { name: 'Add to favorites' })
     expect(unfavButton).toHaveAttribute('aria-pressed', 'false')
-    expect(container.querySelector('.text-amber-500')).toBeFalsy()
+    expect(container.querySelector('.fill-current')).toBeFalsy()
   })
 
   it('renders current breadcrumb as non-editable page when onRename is false', () => {
@@ -375,7 +382,7 @@ describe('AppHeader', () => {
     render(<AppHeader onBack={onBack} onSidebarToggle={onSidebarToggle} />)
     const back = screen.getByRole('button', { name: 'Go back' })
     expect(back).toHaveClass('md:hidden')
-    expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveClass('hidden', 'md:inline-flex')
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveClass('hidden', 'md:inline-flex')
     fireEvent.click(back)
     expect(onBack).toHaveBeenCalledOnce()
     expect(onSidebarToggle).not.toHaveBeenCalled()

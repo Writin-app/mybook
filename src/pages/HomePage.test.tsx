@@ -250,7 +250,7 @@ describe('HomePage folder creation', () => {
 
     render(<MemoryRouter><HomePage initialTab="favorites" /></MemoryRouter>)
 
-    expect(screen.getByRole('heading', { name: 'Favorites' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
     expect(screen.getByText('Favorite Folder')).toBeInTheDocument()
     expect(screen.getByText('Favorite Notes')).toBeInTheDocument()
     expect(screen.queryByText('Normal Notes')).not.toBeInTheDocument()
@@ -316,7 +316,9 @@ describe('HomePage folder creation', () => {
 
     render(<MemoryRouter><HomePage initialTab="all" /></MemoryRouter>)
 
-    expect(screen.getByRole('heading', { level: 2, name: 'All files' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Recent' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Frequent' })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('table')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Last updated' })).toBeInTheDocument()

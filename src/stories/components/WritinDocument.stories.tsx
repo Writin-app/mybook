@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react"
 import { WritinDocument } from "@/components/ui/writin-document"
-import type { WritinDocumentSize } from "@/components/ui/writin-document"
+import type { WritinDocumentSize, WritinDocumentVariant } from "@/components/ui/writin-document"
 
 const meta = {
   title: "Components/WritinDocument",
@@ -13,9 +13,15 @@ const meta = {
       options: ["sm", "md", "lg", "xxl"] satisfies WritinDocumentSize[],
       description: "Size of the document illustration",
     },
+    variant: {
+      control: "select",
+      options: ["filled", "outlined"] satisfies WritinDocumentVariant[],
+      description: "Visual style of the document icon",
+    },
   },
   args: {
     size: "md",
+    variant: "filled",
   },
 } satisfies Meta<typeof WritinDocument>
 

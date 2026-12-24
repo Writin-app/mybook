@@ -7,39 +7,56 @@ import {
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
-import type { ToggleSize, ToggleVariant } from "@/components/ui/toggle"
+import { IconWrapper } from "@/components/ui/icon-wrapper"
+import type { ToggleSelectionStyle, ToggleSize, ToggleVariant } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 import { ToggleGroupExample } from "../shadcnExamples"
 
 type ToggleGroupPlaygroundArgs = {
   variant: ToggleVariant
+  selectionStyle: ToggleSelectionStyle
   size: ToggleSize
   orientation: "horizontal" | "vertical"
   spacing: number
   iconOnly: boolean
+  showSelectedTick: boolean
+  dismissible: boolean
   multiple: boolean
   disabled: boolean
 }
 
 function ToggleGroupPlayground({
   variant,
+  selectionStyle,
   size,
   orientation,
   spacing,
   iconOnly,
+  showSelectedTick,
+  dismissible,
   multiple,
   disabled,
 }: ToggleGroupPlaygroundArgs) {
   const [value, setValue] = useState<string[]>(["left"])
+  const [items, setItems] = useState(["left", "center", "right"])
+  const iconWrapperSize = size === "xs" ? "16" : size === "lg" ? "24" : "20"
 
   useEffect(() => {
     setValue(["left"])
-  }, [multiple])
+    setItems(["left", "center", "right"])
+  }, [multiple, dismissible])
+
+  const allItems = [
+    { value: "left", label: "Left", ariaLabel: "Align left", icon: TextAlignLeftIcon },
+    { value: "center", label: "Center", ariaLabel: "Align center", icon: TextAlignCenterIcon },
+    { value: "right", label: "Right", ariaLabel: "Align right", icon: TextAlignRightIcon },
+  ].filter((item) => items.includes(item.value))
 
   return (
     <ToggleGroup
       variant={variant}
+      selectionStyle={selectionStyle}
       size={size}
       orientation={orientation}
       spacing={spacing}
@@ -50,18 +67,24 @@ function ToggleGroupPlayground({
       onValueChange={setValue}
       aria-label="Text alignment"
     >
-      <ToggleGroupItem value="left" aria-label="Align left">
-        <HugeiconsIcon aria-hidden="true" icon={TextAlignLeftIcon} strokeWidth={1.75} />
-        {!iconOnly && <span>Left</span>}
-      </ToggleGroupItem>
-      <ToggleGroupItem value="center" aria-label="Align center">
-        <HugeiconsIcon aria-hidden="true" icon={TextAlignCenterIcon} strokeWidth={1.75} />
-        {!iconOnly && <span>Center</span>}
-      </ToggleGroupItem>
-      <ToggleGroupItem value="right" aria-label="Align right">
-        <HugeiconsIcon aria-hidden="true" icon={TextAlignRightIcon} strokeWidth={1.75} />
-        {!iconOnly && <span>Right</span>}
-      </ToggleGroupItem>
+      {allItems.map((item) => (
+        <ToggleGroupItem
+          key={item.value}
+          value={item.value}
+          aria-label={item.ariaLabel}
+          showSelectedTick={showSelectedTick}
+          onDismiss={
+            dismissible
+              ? () => setItems((prev) => prev.filter((id) => id !== item.value))
+              : undefined
+          }
+        >
+          <IconWrapper size={iconWrapperSize}>
+            <HugeiconsIcon aria-hidden="true" icon={item.icon} strokeWidth={1.75} />
+          </IconWrapper>
+          {!iconOnly && <span className="px-[var(--token-dimension-spacing-2)]">{item.label}</span>}
+        </ToggleGroupItem>
+      ))}
     </ToggleGroup>
   )
 }
@@ -71,10 +94,13 @@ const meta = {
   component: ToggleGroupPlayground,
   args: {
     variant: "default",
+    selectionStyle: "selected",
     size: "md",
     orientation: "horizontal",
     spacing: 2,
     iconOnly: false,
+    showSelectedTick: false,
+    dismissible: false,
     multiple: false,
     disabled: false,
   },
@@ -82,6 +108,10 @@ const meta = {
     variant: {
       control: "inline-radio",
       options: ["default", "outline", "ghost"],
+    },
+    selectionStyle: {
+      control: "inline-radio",
+      options: ["selected", "pressed"],
     },
     size: {
       control: "inline-radio",
@@ -95,6 +125,8 @@ const meta = {
       control: { type: "number", min: 0, max: 6, step: 1 },
     },
     iconOnly: { control: "boolean" },
+    showSelectedTick: { control: "boolean" },
+    dismissible: { control: "boolean" },
     multiple: { control: "boolean" },
     disabled: { control: "boolean" },
   },

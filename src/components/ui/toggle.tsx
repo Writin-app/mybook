@@ -5,9 +5,11 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
+import { IconWrapper } from "@/components/ui/icon-wrapper"
 
 export type ToggleVariant = "default" | "outline" | "ghost"
 export type ToggleSize = "xs" | "sm" | "md" | "default" | "lg"
+export type ToggleSelectionStyle = "selected" | "pressed"
 
 const toggleVariants = cva(
   [
@@ -15,23 +17,36 @@ const toggleVariants = cva(
     "gap-[var(--token-dimension-spacing-4)] rounded-[var(--token-dimension-radius-rounded)]",
     "font-[family-name:var(--token-typography-font-family-primary)] font-[number:var(--token-typography-font-weight-medium)] tracking-[var(--token-typography-letter-spacing-normal)] whitespace-nowrap antialiased",
     "transition-all outline-none",
-    "focus-visible:border-[var(--token-focus-ring-brand)] focus-visible:ring-2 focus-visible:ring-[var(--token-focus-ring-brand)]/50",
+    "focus-visible:shadow-[0_0_0_2px_var(--token-colors-background-canvas),0_0_0_4px_var(--token-colors-background-accent)]",
     "aria-invalid:border-[var(--token-colors-border-destructive-strong)] aria-invalid:ring-2 aria-invalid:ring-[var(--token-focus-ring-destructive)]",
-    "aria-pressed:border-transparent aria-pressed:bg-[var(--token-actions-secondary-background-selected)] aria-pressed:text-[var(--token-actions-secondary-foreground-selected)]",
-    "data-[pressed]:border-transparent data-[pressed]:bg-[var(--token-actions-secondary-background-selected)] data-[pressed]:text-[var(--token-actions-secondary-foreground-selected)]",
-    "data-[state=on]:border-transparent data-[state=on]:bg-[var(--token-actions-secondary-background-selected)] data-[state=on]:text-[var(--token-actions-secondary-foreground-selected)]",
-    "disabled:pointer-events-none disabled:border-transparent disabled:bg-[var(--token-actions-disabled-background)] disabled:text-[var(--token-actions-disabled-foreground)]",
+    "disabled:pointer-events-none",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
   ].join(" "),
   {
     variants: {
       variant: {
-        default:
-          "bg-[var(--token-actions-secondary-background)] text-[var(--token-actions-secondary-foreground)] hover:bg-[var(--token-actions-secondary-background-hover)]",
-        outline:
-          "border border-solid border-[var(--token-actions-outline-border)] bg-transparent text-[var(--token-actions-outline-foreground)] hover:bg-[var(--token-actions-ghost-background-hover)]",
-        ghost:
-          "bg-transparent text-[var(--token-actions-ghost-foreground)] hover:bg-[var(--token-actions-ghost-background-hover)]",
+        default: [
+          "bg-[var(--token-actions-secondary-background)] text-[var(--token-actions-secondary-foreground)]",
+          "hover:bg-[var(--token-actions-secondary-background-hover)]",
+          "active:bg-[var(--token-actions-secondary-background-pressed)] active:text-[var(--token-actions-secondary-foreground-pressed)]",
+          "disabled:bg-[var(--token-actions-disabled-background)] disabled:text-[var(--token-actions-disabled-foreground)]",
+        ].join(" "),
+        outline: [
+          "border border-solid border-[var(--token-actions-outline-border)] bg-transparent text-[var(--token-actions-outline-foreground)]",
+          "hover:bg-[var(--token-actions-outline-background-hover)]",
+          "active:bg-[var(--token-actions-outline-background-pressed)] active:text-[var(--token-actions-outline-foreground-pressed)]",
+          "disabled:border-[var(--token-actions-disabled-border)] disabled:bg-[var(--token-actions-disabled-background)] disabled:text-[var(--token-actions-disabled-foreground)]",
+        ].join(" "),
+        ghost: [
+          "bg-transparent text-[var(--token-actions-ghost-foreground)]",
+          "hover:bg-[var(--token-actions-ghost-background-hover)]",
+          "active:bg-[var(--token-actions-ghost-background-pressed)] active:text-[var(--token-actions-ghost-foreground-pressed)]",
+          "disabled:bg-transparent disabled:text-[var(--token-actions-disabled-foreground)]",
+        ].join(" "),
+      },
+      selectionStyle: {
+        selected: "",
+        pressed: "",
       },
       size: {
         xs: "h-[var(--token-dimension-size-24)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-4)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] [&_svg:not([class*='size-'])]:size-3",
@@ -47,6 +62,42 @@ const toggleVariants = cva(
       },
     },
     compoundVariants: [
+      {
+        variant: "default",
+        selectionStyle: "selected",
+        className:
+          "aria-pressed:bg-[var(--token-actions-secondary-background-selected)] aria-pressed:text-[var(--token-actions-secondary-foreground-selected)] data-[pressed]:bg-[var(--token-actions-secondary-background-selected)] data-[pressed]:text-[var(--token-actions-secondary-foreground-selected)] data-[state=on]:bg-[var(--token-actions-secondary-background-selected)] data-[state=on]:text-[var(--token-actions-secondary-foreground-selected)]",
+      },
+      {
+        variant: "outline",
+        selectionStyle: "selected",
+        className:
+          "aria-pressed:border-[var(--token-actions-outline-border)] aria-pressed:bg-[var(--token-actions-secondary-background-selected)] aria-pressed:text-[var(--token-actions-outline-foreground-active)] data-[pressed]:border-[var(--token-actions-outline-border)] data-[pressed]:bg-[var(--token-actions-secondary-background-selected)] data-[pressed]:text-[var(--token-actions-outline-foreground-active)] data-[state=on]:border-[var(--token-actions-outline-border)] data-[state=on]:bg-[var(--token-actions-secondary-background-selected)] data-[state=on]:text-[var(--token-actions-outline-foreground-active)]",
+      },
+      {
+        variant: "ghost",
+        selectionStyle: "selected",
+        className:
+          "aria-pressed:bg-[var(--token-actions-secondary-background-selected)] aria-pressed:text-[var(--token-actions-ghost-foreground-active)] data-[pressed]:bg-[var(--token-actions-secondary-background-selected)] data-[pressed]:text-[var(--token-actions-ghost-foreground-active)] data-[state=on]:bg-[var(--token-actions-secondary-background-selected)] data-[state=on]:text-[var(--token-actions-ghost-foreground-active)]",
+      },
+      {
+        variant: "default",
+        selectionStyle: "pressed",
+        className:
+          "aria-pressed:bg-[var(--token-actions-secondary-background-pressed)] aria-pressed:text-[var(--token-actions-secondary-foreground-pressed)] data-[pressed]:bg-[var(--token-actions-secondary-background-pressed)] data-[pressed]:text-[var(--token-actions-secondary-foreground-pressed)] data-[state=on]:bg-[var(--token-actions-secondary-background-pressed)] data-[state=on]:text-[var(--token-actions-secondary-foreground-pressed)]",
+      },
+      {
+        variant: "outline",
+        selectionStyle: "pressed",
+        className:
+          "aria-pressed:border-[var(--token-actions-outline-border)] aria-pressed:bg-[var(--token-actions-outline-background-pressed)] aria-pressed:text-[var(--token-actions-outline-foreground-pressed)] data-[pressed]:border-[var(--token-actions-outline-border)] data-[pressed]:bg-[var(--token-actions-outline-background-pressed)] data-[pressed]:text-[var(--token-actions-outline-foreground-pressed)] data-[state=on]:border-[var(--token-actions-outline-border)] data-[state=on]:bg-[var(--token-actions-outline-background-pressed)] data-[state=on]:text-[var(--token-actions-outline-foreground-pressed)]",
+      },
+      {
+        variant: "ghost",
+        selectionStyle: "pressed",
+        className:
+          "aria-pressed:bg-[var(--token-actions-ghost-background-pressed)] aria-pressed:text-[var(--token-actions-ghost-foreground-pressed)] data-[pressed]:bg-[var(--token-actions-ghost-background-pressed)] data-[pressed]:text-[var(--token-actions-ghost-foreground-pressed)] data-[state=on]:bg-[var(--token-actions-ghost-background-pressed)] data-[state=on]:text-[var(--token-actions-ghost-foreground-pressed)]",
+      },
       { size: "xs", iconOnly: true, className: "size-[var(--token-dimension-size-24)]" },
       { size: "sm", iconOnly: true, className: "size-[var(--token-dimension-size-32)]" },
       { size: "md", iconOnly: true, className: "size-[var(--token-dimension-size-40)]" },
@@ -55,6 +106,7 @@ const toggleVariants = cva(
     ],
     defaultVariants: {
       variant: "default",
+      selectionStyle: "selected",
       size: "md",
       iconOnly: false,
     },
@@ -72,6 +124,7 @@ export interface ToggleProps
 function Toggle({
   className,
   variant = "default",
+  selectionStyle = "selected",
   size = "md",
   iconOnly = false,
   showSelectedTick = false,
@@ -80,19 +133,21 @@ function Toggle({
   children,
   ...props
 }: ToggleProps) {
+  const iconWrapperSize = size === "xs" ? "16" : size === "lg" ? "24" : "20"
+
   return (
     <TogglePrimitive
       data-slot="toggle"
-      className={cn(toggleVariants({ variant, size, iconOnly }), className)}
+      className={cn(toggleVariants({ variant, selectionStyle, size, iconOnly }), className)}
       {...props}
     >
       {showSelectedTick && !iconOnly && (
-        <HugeiconsIcon
-          aria-hidden="true"
-          icon={Tick02Icon}
-          strokeWidth={2}
-          className="hidden group-aria-pressed/toggle:inline-block group-data-[pressed]/toggle:inline-block group-data-[state=on]/toggle:inline-block"
-        />
+        <IconWrapper
+          size={iconWrapperSize}
+          className="hidden group-aria-pressed/toggle:inline-flex group-data-[pressed]/toggle:inline-flex group-data-[state=on]/toggle:inline-flex"
+        >
+          <HugeiconsIcon aria-hidden="true" icon={Tick02Icon} strokeWidth={2} />
+        </IconWrapper>
       )}
       {children}
       {count !== undefined && !iconOnly && (
@@ -123,7 +178,9 @@ function Toggle({
           }}
           className="inline-flex items-center justify-center rounded-full opacity-80 hover:opacity-100"
         >
-          <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.75} />
+          <IconWrapper size={iconWrapperSize}>
+            <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.75} />
+          </IconWrapper>
         </span>
       )}
     </TogglePrimitive>

@@ -3,12 +3,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { ArrowDown01Icon, FilterIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
-import { Toggle, type ToggleSize, type ToggleVariant } from "@/components/ui/toggle"
+import { IconWrapper } from "@/components/ui/icon-wrapper"
+import { Toggle, type ToggleSelectionStyle, type ToggleSize, type ToggleVariant } from "@/components/ui/toggle"
 
 import { ToggleExample } from "../shadcnExamples"
 
 type TogglePlaygroundArgs = {
   variant: ToggleVariant
+  selectionStyle: ToggleSelectionStyle
   size: ToggleSize
   label: string
   iconOnly: boolean
@@ -24,6 +26,7 @@ type TogglePlaygroundArgs = {
 
 function TogglePlayground({
   variant,
+  selectionStyle,
   size,
   label,
   iconOnly,
@@ -56,9 +59,12 @@ function TogglePlayground({
     )
   }
 
+  const iconWrapperSize = size === "xs" ? "16" : size === "lg" ? "24" : "20"
+
   return (
     <Toggle
       variant={variant}
+      selectionStyle={selectionStyle}
       size={size}
       iconOnly={iconOnly}
       showSelectedTick={showSelectedTick}
@@ -70,15 +76,21 @@ function TogglePlayground({
       aria-label={iconOnly ? label : undefined}
     >
       {iconOnly ? (
-        <HugeiconsIcon aria-hidden="true" icon={FilterIcon} strokeWidth={1.75} />
+        <IconWrapper size={iconWrapperSize}>
+          <HugeiconsIcon aria-hidden="true" icon={FilterIcon} strokeWidth={1.75} />
+        </IconWrapper>
       ) : (
         <>
           {leadingIcon && (
-            <HugeiconsIcon aria-hidden="true" icon={FilterIcon} strokeWidth={1.75} />
+            <IconWrapper size={iconWrapperSize}>
+              <HugeiconsIcon aria-hidden="true" icon={FilterIcon} strokeWidth={1.75} />
+            </IconWrapper>
           )}
-          <span>{label}</span>
+          <span className="px-[var(--token-dimension-spacing-2)]">{label}</span>
           {trailingIcon && (
-            <HugeiconsIcon aria-hidden="true" icon={ArrowDown01Icon} strokeWidth={1.75} />
+            <IconWrapper size={iconWrapperSize}>
+              <HugeiconsIcon aria-hidden="true" icon={ArrowDown01Icon} strokeWidth={1.75} />
+            </IconWrapper>
           )}
         </>
       )}
@@ -91,6 +103,7 @@ const meta = {
   component: TogglePlayground,
   args: {
     variant: "default",
+    selectionStyle: "selected",
     size: "md",
     label: "Toggle label",
     iconOnly: false,
@@ -107,6 +120,10 @@ const meta = {
     variant: {
       control: "inline-radio",
       options: ["default", "outline", "ghost"],
+    },
+    selectionStyle: {
+      control: "inline-radio",
+      options: ["selected", "pressed"],
     },
     size: {
       control: "inline-radio",

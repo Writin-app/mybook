@@ -45,7 +45,6 @@ describe('FolderActionsMenu', () => {
     expect(menu).not.toHaveAttribute('data-bottom-sheet')
 
     expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Add to favorites' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Move…' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument()
   })
@@ -70,17 +69,11 @@ describe('FolderActionsMenu', () => {
     expect(defaultProps.onRename).toHaveBeenCalled()
   })
 
-  it('calls onToggleFavorite when favorite item is clicked', () => {
+  it('does not show favorite toggle inside the menu', () => {
     render(<FolderActionsMenu {...defaultProps} isFavorite={false} />)
     fireEvent.click(screen.getByRole('button', { name: 'Actions for Documents' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add to favorites' }))
-    expect(defaultProps.onToggleFavorite).toHaveBeenCalled()
-  })
-
-  it('shows "Remove from favorites" when isFavorite is true', () => {
-    render(<FolderActionsMenu {...defaultProps} isFavorite={true} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for Documents' }))
-    expect(screen.getByRole('menuitem', { name: 'Remove from favorites' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Add to favorites' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Remove from favorites' })).toBeNull()
   })
 
   it('calls onDelete when Delete is selected', () => {

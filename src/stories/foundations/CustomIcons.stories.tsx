@@ -4,11 +4,17 @@ const writinIcons = [
   '/icons/resize-field.svg',
   '/icons/checked.svg',
   '/icons/writin-doc-icon.svg',
+  '/icons/writin-docs-icon.svg',
+  '/icons/writn-doc-add.svg',
   '/icons/more-horizontal-strong.svg',
   '/icons/vault.svg',
   '/icons/writin-folder.svg',
   '/icons/sidebar-left.svg',
   '/icons/sidebar-right.svg',
+  '/icons/sidebar-left-expanded.svg',
+  '/icons/sidebar-left-collapsed.svg',
+  '/icons/sidebar-right-expanded.svg',
+  '/icons/sidebar-right-collapsed.svg',
 ]
 
 const appIcons = [
