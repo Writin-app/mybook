@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Link, NavLink } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { MoreHorizontalSquare01Icon } from "@hugeicons/core-free-icons"
 
@@ -226,7 +226,7 @@ function NavItem({
       className={rowClasses}
     >
       {to && !isDisabled ? (
-        <NavLink
+        <Link
           to={to}
           data-slot="nav-item-trigger"
           aria-label={ariaLabel}
@@ -235,7 +235,7 @@ function NavItem({
           className={triggerClasses}
         >
           {triggerBody}
-        </NavLink>
+        </Link>
       ) : (
         <button
           type="button"

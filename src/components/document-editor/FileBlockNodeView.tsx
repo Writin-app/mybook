@@ -26,6 +26,7 @@ import {
 
 import { useDeviceMode } from '../../hooks/useDeviceMode'
 import { Button } from '../ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { Card, CardAction, CardContent, CardHeader } from '../ui/card'
 import {
   DropdownMenu,
@@ -369,70 +370,94 @@ export function FileBlockNodeView({
     <>
       {/* 1. Replace Button */}
       <span className="mybook-desktop-only-action">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Replace file"
-          title="Replace file"
-          onClick={handleOpenReplace}
-          className="mybook-image-toolbar-button"
-        >
-          <HugeiconsIcon icon={ReloadIcon} strokeWidth={2} className="size-4" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Replace file"
+                onClick={handleOpenReplace}
+                className="mybook-image-toolbar-button"
+              >
+                <HugeiconsIcon icon={ReloadIcon} strokeWidth={2} className="size-4" />
+              </Button>
+            }
+          />
+          <TooltipContent>Replace file</TooltipContent>
+        </Tooltip>
       </span>
 
       {/* 2. Copy Block Button */}
       <span className="mybook-desktop-only-action">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={copied ? 'Copied' : 'Copy block'}
-          title={copied ? 'Copied' : 'Copy block'}
-          onClick={handleCopy}
-          className="mybook-image-toolbar-button"
-        >
-          {copied ? (
-            <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-4 text-primary" />
-          ) : (
-            <HugeiconsIcon icon={CopyIcon} strokeWidth={2} className="size-4" />
-          )}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={copied ? 'Copied' : 'Copy block'}
+                onClick={handleCopy}
+                className="mybook-image-toolbar-button"
+              >
+                {copied ? (
+                  <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-4 text-primary" />
+                ) : (
+                  <HugeiconsIcon icon={CopyIcon} strokeWidth={2} className="size-4" />
+                )}
+              </Button>
+            }
+          />
+          <TooltipContent>{copied ? 'Copied' : 'Copy block'}</TooltipContent>
+        </Tooltip>
       </span>
 
       {/* 3. Duplicate Button */}
       <span className="mybook-desktop-only-action">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Duplicate"
-          title="Duplicate"
-          onClick={handleDuplicate}
-          className="mybook-image-toolbar-button"
-        >
-          <HugeiconsIcon icon={Copy02Icon} strokeWidth={2} className="size-4" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Duplicate"
+                onClick={handleDuplicate}
+                className="mybook-image-toolbar-button"
+              >
+                <HugeiconsIcon icon={Copy02Icon} strokeWidth={2} className="size-4" />
+              </Button>
+            }
+          />
+          <TooltipContent>Duplicate</TooltipContent>
+        </Tooltip>
       </span>
 
       {/* 4. More Options Dropdown */}
       <DropdownMenu open={isMoreOpen} onOpenChange={setIsMoreOpen}>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="More file options"
-              title="More options"
-              className="mybook-image-toolbar-button"
-            />
-          }
-        >
-          <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent bottomSheet={isTouch} align="end" sideOffset={6} className="min-w-48 rounded-xl p-1.5 shadow-lg">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="More file options"
+                    className="mybook-image-toolbar-button"
+                  />
+                }
+              >
+                <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4" />
+              </DropdownMenuTrigger>
+            }
+          />
+          <TooltipContent>More options</TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent bottomSheet={isTouch} align="end" sideOffset={6} className="min-w-48">
           {isTouch ? (
             <>
               <DropdownMenuItem

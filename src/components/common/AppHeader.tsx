@@ -17,6 +17,7 @@ import { Fragment, useEffect, useRef, useState, type RefObject, type ReactNode }
 
 import { useIsMobile } from '../../hooks/use-mobile'
 import { cn } from '../../lib/utils'
+import { Badge } from '../ui/badge'
 import {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -51,6 +52,8 @@ export interface AppHeaderAction {
 
 export interface AppHeaderProps {
   title?: string
+  /** Optional custom slot for the title area (used on mobile when breadcrumbs are hidden). */
+  titleSlot?: ReactNode
   /** Show the desktop page title below the breadcrumbs. */
   showTitle?: boolean
   /** The editor title to track as it passes under the sticky header. */
@@ -61,6 +64,8 @@ export interface AppHeaderProps {
   hideLeadingOnMobile?: boolean
   /** Hide editor breadcrumbs below the mobile breakpoint. */
   hideBreadcrumbsOnMobile?: boolean
+  /** Hide Add New controls below the mobile breakpoint. */
+  hideAddNewOnMobile?: boolean
   onBack?: () => void
   onSidebarToggle?: () => void
   /** Show or hide the center-left actions group. Defaults to true. */
@@ -159,31 +164,37 @@ function RenameBreadcrumb({ label, onRename }: RenameBreadcrumbProps) {
 
 export function AppHeaderStatus({ status }: { status: 'saving' | 'saved' }) {
   return (
-    <div
-      className="flex h-7 shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
+    <Badge
+      variant="ghost"
+      emphasis="subtle"
+      size="md"
       role="status"
       aria-live="polite"
       aria-label={status === 'saving' ? 'Saving…' : 'Saved'}
+      leadingIcon={
+        <HugeiconsIcon
+          icon={status === 'saving' ? Loading03Icon : CloudCheckIcon}
+          strokeWidth={2}
+          className={cn(status === 'saving' && 'animate-spin')}
+        />
+      }
     >
-      <HugeiconsIcon
-        icon={status === 'saving' ? Loading03Icon : CloudCheckIcon}
-        strokeWidth={2}
-        className={cn('size-4', status === 'saving' && 'animate-spin')}
-      />
       <span className="hidden md:inline">{status === 'saving' ? 'Saving…' : 'Saved'}</span>
-    </div>
+    </Badge>
   )
 }
 
 /** Responsive header with an optional title tracked from the editor content. */
 export function AppHeader({
   title,
+  titleSlot,
   showTitle = false,
   titleRef,
   breadcrumbs = [],
   leadingAction = 'sidebar',
   hideLeadingOnMobile = false,
   hideBreadcrumbsOnMobile = false,
+  hideAddNewOnMobile = false,
   onBack,
   onSidebarToggle,
   showCenterLeftActions = true,
@@ -284,11 +295,11 @@ export function AppHeader({
       ref={headerRef}
       data-compact={isCompact}
       className={cn(
-        'group/app-header sticky top-0 z-40 flex w-full flex-col gap-2 bg-background/95 px-4 py-3 text-foreground backdrop-blur md:gap-1 md:px-4 md:py-3',
+        'group/app-header sticky top-0 z-40 flex w-full flex-col gap-2 bg-background/75 px-4 py-3 text-foreground backdrop-blur-xl md:gap-1 md:px-4 md:py-3',
         className,
       )}
     >
-      <div className="flex w-full items-start gap-2 group-data-[compact=true]/app-header:items-center md:items-center md:gap-3">
+      <div className="flex w-full items-center gap-2 md:gap-3">
         {hasLeading ? (
           leadingAction === 'back' ? (
             <Button
@@ -299,7 +310,7 @@ export function AppHeader({
               title={leadingLabel}
               disabled={!leadingHandler}
               onClick={leadingHandler}
-              className="shrink-0 rounded-lg"
+              className="shrink-0"
             >
               <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-5" />
             </Button>
@@ -370,13 +381,13 @@ export function AppHeader({
 
         {hasLeading && leadingAction === 'sidebar' && onBack ? (
           <Button type="button" variant="ghost" size="icon-sm" aria-label="Go back" title="Go back"
-            disabled={!onBack} onClick={onBack} className="shrink-0 rounded-lg md:hidden">
+            disabled={!onBack} onClick={onBack} className="shrink-0 md:hidden">
             <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-5" />
           </Button>
         ) : null}
 
         <div className="hidden min-w-0 flex-1 group-data-[compact=true]/app-header:block">
-          <p className="truncate text-sm font-bold leading-5">{compactTitle}</p>
+          <p className="truncate text-h3 font-semibold tracking-tight">{compactTitle}</p>
         </div>
 
         <div className="flex min-w-0 flex-1 items-center gap-3 group-data-[compact=true]/app-header:hidden">
@@ -460,8 +471,20 @@ export function AppHeader({
                 )}
               </Breadcrumb>
             ) : null}
+            {isMobile && hideBreadcrumbsOnMobile ? (
+              titleSlot ?? (
+                !showTitle && !titleRef && displayTitle ? (
+                  <span
+                    data-slot="app-header-title"
+                    className="block truncate text-h3 font-semibold tracking-tight text-foreground"
+                  >
+                    {displayTitle}
+                  </span>
+                ) : null
+              )
+            ) : null}
             {showTitle && displayTitle ? (
-              <h1 className={cn('truncate text-h3 font-semibold tracking-tight', breadcrumbs.length && 'mt-1')}>{displayTitle}</h1>
+              <h1 className={cn('truncate text-h3 font-semibold tracking-tight', breadcrumbs.length && !(isMobile && hideBreadcrumbsOnMobile) && 'mt-1')}>{displayTitle}</h1>
             ) : null}
 
           </div>
@@ -507,7 +530,7 @@ export function AppHeader({
                 aria-label="Trailing actions"
                 className="flex shrink-0 items-center gap-2"
               >
-                {addNewAction ? (
+                {addNewAction && !(isMobile && hideAddNewOnMobile) ? (
                   isMobile || addNewVariant === 'dropdown' ? (
                     <DropdownMenu>
                       <DropdownMenuTrigger
@@ -601,22 +624,28 @@ export function AppHeader({
                 ) : null}
 
                 {lockAction ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={isLocked ? 'Disable reading mode' : 'Enable reading mode'}
-                    title={isLocked ? 'Disable reading mode' : 'Enable reading mode'}
-                    aria-pressed={isLocked}
-                    onClick={onLockToggle}
-                    className={cn('rounded-lg', isLocked && 'bg-muted text-foreground')}
-                  >
-                    {isLocked ? (
-                      <BookOpenSolidIcon className="size-4 text-amber-500 dark:text-amber-400" />
-                    ) : (
-                      <BookOpenOutlineIcon className="size-4" />
-                    )}
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={isLocked ? 'Disable reading mode' : 'Enable reading mode'}
+                          aria-pressed={isLocked}
+                          onClick={onLockToggle}
+                          className="aria-pressed:bg-transparent aria-pressed:text-[var(--token-actions-ghost-foreground)] hover:aria-pressed:bg-[var(--token-actions-ghost-background-hover)]"
+                        >
+                          {isLocked ? (
+                            <BookOpenSolidIcon className="size-5" />
+                          ) : (
+                            <BookOpenOutlineIcon className="size-5" />
+                          )}
+                        </Button>
+                      }
+                    />
+                    <TooltipContent>{isLocked ? 'Disable reading mode' : 'Enable reading mode'}</TooltipContent>
+                  </Tooltip>
                 ) : null}
 
                 {favoriteAction ? (

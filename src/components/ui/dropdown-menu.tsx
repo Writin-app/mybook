@@ -120,7 +120,7 @@ function DropdownMenuContent({
 
   return (
     <MenuPrimitive.Portal>
-      {backdrop && <MenuPrimitive.Backdrop data-slot="dropdown-menu-backdrop" className="fixed inset-0 z-50 bg-[var(--token-overlay-backdrop-overlay-backdrop-2,#0F10144d)] backdrop-blur-xs transition-opacity data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />}
+      {backdrop && <MenuPrimitive.Backdrop data-slot="dropdown-menu-backdrop" className="fixed inset-0 z-50 bg-[var(--token-overlay-backdrop-overlay-backdrop-2,#0F10144d)] transition-opacity data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />}
       <MenuPrimitive.Positioner
         className={cn("isolate z-50 outline-none", bottomSheet && "fixed! inset-x-0! top-auto! bottom-0! w-full! transform-none!")}
         align={align}
@@ -132,7 +132,7 @@ function DropdownMenuContent({
           ref={dragRef}
           data-slot="dropdown-menu-content"
           data-bottom-sheet={bottomSheet || undefined}
-          className={cn("z-50 max-h-(--available-height) min-w-[max(12rem,var(--anchor-width))] w-auto max-w-[min(320px,calc(100vw-2rem))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95", className, bottomSheet && "w-full min-h-auto max-h-[90dvh] overscroll-contain rounded-b-none rounded-t-2xl p-3 pb-[max(1rem,env(safe-area-inset-bottom))] origin-bottom data-open:slide-in-from-bottom-4 data-closed:slide-out-to-bottom-4 data-open:zoom-in-100 data-closed:zoom-out-100 shadow-2xl [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:text-sm [&_[role=menuitem]]:px-3 [&_[role=menuitem]]:gap-2.5" )}
+          className={cn("z-50 max-h-(--available-height) min-w-[max(12rem,var(--anchor-width))] w-auto max-w-[min(320px,calc(100vw-2rem))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95", className, bottomSheet && "w-full! min-w-0! max-w-none! min-h-auto max-h-[90dvh] overscroll-contain rounded-b-none rounded-t-2xl p-3 pb-[max(1rem,env(safe-area-inset-bottom))] origin-bottom data-open:slide-in-from-bottom-4 data-closed:slide-out-to-bottom-4 data-open:zoom-in-100 data-closed:zoom-out-100 shadow-2xl [&_:is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox])]:min-h-11 [&_:is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox])]:text-sm [&_:is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox])]:px-3 [&_:is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox])]:gap-2.5" )}
           {...props}
         >
           {bottomSheet ? (
@@ -232,11 +232,13 @@ function DropdownMenuSub({ ...props }: MenuPrimitive.SubmenuRoot.Props) {
 function DropdownMenuSubTrigger({
   className,
   inset,
+  leadingIcon,
   children,
   shortcut,
   ...props
 }: MenuPrimitive.SubmenuTrigger.Props & {
   inset?: boolean
+  leadingIcon?: React.ReactNode
   shortcut?: React.ReactNode
 }) {
   return (
@@ -249,6 +251,7 @@ function DropdownMenuSubTrigger({
       )}
       {...props}
     >
+      {leadingIcon ? <IconWrapper size="20" className="shrink-0">{leadingIcon}</IconWrapper> : null}
       {children}
       <span className="ml-auto flex items-center gap-1.5">
         {shortcut ? <kbd className="text-xs text-muted-foreground">{shortcut}</kbd> : null}

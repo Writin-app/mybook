@@ -1,5 +1,6 @@
 import {
   AlignLeftIcon,
+  ArrowRight01Icon,
   CheckmarkSquare01Icon,
   Copy01Icon,
   Delete02Icon,
@@ -10,6 +11,7 @@ import {
   InsertPiIcon,
   PlusSignIcon,
   TextAlignJustifyIcon,
+  Tick02Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
@@ -25,6 +27,8 @@ import { activeCellCoordinates, isColumnGripInBounds, isRowGripInBounds, tableEl
 import { rowGripMenuTop, tableMenuTop } from './tableMenuPosition'
 import { useDeviceMode } from '../../hooks/useDeviceMode'
 import { Button } from '../ui/button'
+import { IconWrapper } from '../ui/icon-wrapper'
+import { Switch } from '../ui/switch'
 
 type Axis = 'row' | 'column'
 
@@ -418,13 +422,39 @@ function GripMenuContent({
 }) {
   const items = menuGroups[selection.axis]
   const [openSubmenu, setOpenSubmenu] = useState<'color' | 'align' | null>(null)
+  const [submenuPos, setSubmenuPos] = useState<{ top: number; left: number } | null>(null)
+  const { isTouch } = useDeviceMode()
   const selectedColor = editor.state.doc.nodeAt(cellPosFor(geometry, selection.axis === 'row' ? selection.index : 0, selection.axis === 'column' ? selection.index : 0))?.attrs.backgroundColor || '#ffffff'
   const selectedAlignment = editor.state.doc.nodeAt(cellPosFor(geometry, selection.axis === 'row' ? selection.index : 0, selection.axis === 'column' ? selection.index : 0))?.attrs.align || 'left'
+
+  const toggleSubmenu = (submenu: 'color' | 'align', trigger: HTMLElement | null) => {
+    setOpenSubmenu((current) => {
+      if (current === submenu) return null
+      if (trigger && typeof window !== 'undefined') {
+        const rect = trigger.getBoundingClientRect()
+        const menuWidth = 176
+        const menuHeight = submenu === 'color' ? 240 : 120
+        const fitsRight = rect.right + 4 + menuWidth <= window.innerWidth - 8
+        const left = fitsRight ? rect.right + 4 : Math.max(8, rect.left - menuWidth - 4)
+        const top = Math.max(8, Math.min(rect.top, window.innerHeight - menuHeight - 8))
+        setSubmenuPos({ top, left })
+      }
+      return submenu
+    })
+  }
 
   return (
     <>
       {items.map((item, index) => {
-        if (item[0] === 'separator') return <div key={`separator-${index}`} className="my-1 h-px bg-[var(--app-border)]" role="separator" />
+        if (item[0] === 'separator') {
+          return (
+            <div
+              key={`separator-${index}`}
+              className="my-[var(--token-dimension-spacing-4)] -mx-[var(--token-dimension-spacing-4)] h-px bg-[var(--token-colors-border-subtle)]"
+              role="separator"
+            />
+          )
+        }
         const [label, icon] = item
         const isPassive = false
         if (label === 'Header row') {
@@ -439,10 +469,15 @@ function GripMenuContent({
                 runMenuAction(editor, geometry, selection, label)
                 onClose()
               }}
-              className="flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm hover:bg-[var(--app-subtle)]"
+              className="flex w-full cursor-default items-center justify-between gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] active:bg-[var(--token-colors-background-muted)]"
             >
-              <span className="flex items-center gap-2"><HugeiconsIcon icon={icon} aria-hidden="true" strokeWidth={1.8} className="size-4 shrink-0" /><span>{label}</span></span>
-              <span aria-hidden="true" className={`relative h-5 w-9 rounded-full transition ${isActive ? 'bg-primary' : 'bg-muted'} after:absolute after:top-0.5 after:size-4 after:rounded-full after:bg-white after:transition ${isActive ? 'after:left-4' : 'after:left-0.5'}`} />
+              <span className="flex min-w-0 items-center gap-[var(--token-dimension-spacing-8)]">
+                <IconWrapper size="20" className="shrink-0">
+                  <HugeiconsIcon icon={icon} aria-hidden="true" strokeWidth={1.75} />
+                </IconWrapper>
+                <span className="truncate">{label}</span>
+              </span>
+              <Switch size="sm" aria-hidden="true" checked={isActive} tabIndex={-1} className="pointer-events-none" />
             </button>
           )
         }
@@ -456,13 +491,18 @@ function GripMenuContent({
                 role="menuitemcheckbox"
                 aria-pressed={isActive}
                 onClick={() => runMenuAction(editor, geometry, selection, label)}
-                className="flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm hover:bg-[var(--app-subtle)]"
+                className="flex w-full cursor-default items-center justify-between gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] active:bg-[var(--token-colors-background-muted)]"
               >
-                <span className="flex items-center gap-2"><HugeiconsIcon icon={icon} aria-hidden="true" strokeWidth={1.8} className="size-4 shrink-0" /><span>{label}</span></span>
-                <span aria-hidden="true" className={`relative h-5 w-9 rounded-full transition ${isActive ? 'bg-primary' : 'bg-muted'} after:absolute after:top-0.5 after:size-4 after:rounded-full after:bg-white after:transition ${isActive ? 'after:left-4' : 'after:left-0.5'}`} />
+                <span className="flex min-w-0 items-center gap-[var(--token-dimension-spacing-8)]">
+                  <IconWrapper size="20" className="shrink-0">
+                    <HugeiconsIcon icon={icon} aria-hidden="true" strokeWidth={1.75} />
+                  </IconWrapper>
+                  <span className="truncate">{label}</span>
+                </span>
+                <Switch size="sm" aria-hidden="true" checked={isActive} tabIndex={-1} className="pointer-events-none" />
               </button>
               {isActive ? (
-                <label className="flex items-center justify-between gap-3 px-3 pb-2 pt-1 text-xs text-muted-foreground">
+                <label className="flex items-center justify-between gap-3 px-[var(--token-dimension-spacing-8)] pb-2 pt-1 text-[length:var(--token-typography-font-size-12)] text-[var(--token-colors-foreground-secondary)]">
                   <span>Visible rows</span>
                   <input
                     type="number"
@@ -471,7 +511,7 @@ function GripMenuContent({
                     value={count}
                     aria-label="Visible row count"
                     onChange={(event) => updateFixedRowsCount(editor, geometry, event.target.value)}
-                    className="h-7 w-16 rounded-md border border-[var(--app-border)] bg-background px-2 text-right text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                    className="h-7 w-16 rounded-[var(--token-dimension-radius-8)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-colors-background-canvas)] px-2 text-right text-sm text-[var(--token-colors-foreground-primary)] outline-none focus:border-[var(--token-colors-border-accent)] focus:ring-2 focus:ring-[var(--token-colors-background-accent)]/20"
                   />
                 </label>
               ) : null}
@@ -487,20 +527,30 @@ function GripMenuContent({
                 role="menuitem"
                 aria-haspopup="menu"
                 aria-expanded={openSubmenu === submenu}
-                onClick={() => setOpenSubmenu((current) => current === submenu ? null : submenu)}
+                onClick={(event) => toggleSubmenu(submenu, event.currentTarget)}
                 onKeyDown={(event) => {
                   if (event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault()
-                    setOpenSubmenu(submenu)
+                    toggleSubmenu(submenu, event.currentTarget)
                   }
                 }}
-                className="flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-sm hover:bg-[var(--app-subtle)]"
+                className="flex w-full cursor-default items-center justify-between gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] active:bg-[var(--token-colors-background-muted)]"
               >
-                <span className="flex items-center gap-2"><HugeiconsIcon icon={icon} aria-hidden="true" strokeWidth={1.8} className="size-4 shrink-0" /><span>{label}</span></span>
-                <span aria-hidden="true">›</span>
+                <span className="flex min-w-0 items-center gap-[var(--token-dimension-spacing-8)]">
+                  <IconWrapper size="20" className="shrink-0">
+                    <HugeiconsIcon icon={icon} aria-hidden="true" strokeWidth={1.75} />
+                  </IconWrapper>
+                  <span className="truncate">{label}</span>
+                </span>
+                <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" strokeWidth={2} className="size-4 shrink-0 text-[var(--token-colors-foreground-tertiary)]" />
               </button>
               {openSubmenu === submenu ? (
-                <div role="menu" aria-label={label === 'Color' ? 'Background color' : 'Align'} className="my-1 rounded-lg border border-[var(--app-border)] bg-popover p-1 shadow-lg sm:absolute sm:left-full sm:top-0 sm:z-50 sm:ml-1 sm:min-w-44">
+                <div
+                  role="menu"
+                  aria-label={label === 'Color' ? 'Background color' : 'Align'}
+                  style={!isTouch && submenuPos ? { top: submenuPos.top, left: submenuPos.left } : undefined}
+                  className="my-1 rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] sm:fixed sm:z-[60] sm:my-0 sm:min-w-44"
+                >
                   {label === 'Color' ? tableColors.map((color) => (
                     <button
                       key={color.name}
@@ -508,11 +558,11 @@ function GripMenuContent({
                       role="menuitemradio"
                       aria-checked={selectedColor === color.value}
                       onClick={() => { applyCellAttribute(editor, geometry, selection, 'backgroundColor', color.value); setOpenSubmenu(null) }}
-                      className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-[var(--app-subtle)] sm:min-h-8"
+                      className="flex min-h-9 w-full cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] sm:min-h-8"
                     >
-                      <span aria-hidden="true" className="size-4 rounded border border-[var(--app-border)]" style={{ backgroundColor: color.value }} />
-                      <span>{color.name}</span>
-                      {selectedColor === color.value ? <span className="ml-auto text-primary">✓</span> : null}
+                      <span aria-hidden="true" className="size-4 shrink-0 rounded-[var(--token-dimension-radius-4,4px)] border border-[var(--token-colors-border-subtle)]" style={{ backgroundColor: color.value }} />
+                      <span className="min-w-0 flex-1 truncate">{color.name}</span>
+                      {selectedColor === color.value ? <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="ml-auto size-4 shrink-0 text-primary" /> : null}
                     </button>
                   )) : tableAlignments.map((alignment) => (
                     <button
@@ -521,10 +571,10 @@ function GripMenuContent({
                       role="menuitemradio"
                       aria-checked={selectedAlignment === alignment}
                       onClick={() => { applyCellAttribute(editor, geometry, selection, 'align', alignment); setOpenSubmenu(null) }}
-                      className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm capitalize hover:bg-[var(--app-subtle)] sm:min-h-8"
+                      className="flex min-h-9 w-full cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] capitalize text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] sm:min-h-8"
                     >
-                      <span>{alignment}</span>
-                      {selectedAlignment === alignment ? <span className="ml-auto text-primary">✓</span> : null}
+                      <span className="min-w-0 flex-1 truncate">{alignment}</span>
+                      {selectedAlignment === alignment ? <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="ml-auto size-4 shrink-0 text-primary" /> : null}
                     </button>
                   ))}
                 </div>
@@ -543,10 +593,16 @@ function GripMenuContent({
               runMenuAction(editor, geometry, selection, label)
               onClose()
             }}
-            className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-sm ${label === 'Delete' ? 'text-red-600 hover:bg-red-50' : 'hover:bg-[var(--app-subtle)]'} ${isPassive ? 'cursor-not-allowed opacity-50' : ''}`}
+            className={`flex w-full cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] outline-hidden select-none ${
+              label === 'Delete'
+                ? 'text-[var(--token-feedback-destructive-foreground)] hover:bg-[var(--token-colors-background-destructive-surface)] focus:bg-[var(--token-colors-background-destructive-surface)]'
+                : 'text-[var(--token-colors-foreground-primary)] hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] active:bg-[var(--token-colors-background-muted)]'
+            } ${isPassive ? 'cursor-not-allowed opacity-50' : ''}`}
           >
-            <HugeiconsIcon icon={icon} aria-hidden="true" strokeWidth={1.8} className="size-4 shrink-0" />
-            <span>{label}</span>
+            <IconWrapper size="20" className="shrink-0">
+              <HugeiconsIcon icon={icon} aria-hidden="true" strokeWidth={1.75} />
+            </IconWrapper>
+            <span className="min-w-0 flex-1 truncate">{label}</span>
           </button>
         )
       })}
@@ -1102,7 +1158,7 @@ export function TableActionsMenu({ editor }: { editor: Editor }) {
         isTouch ? (
           <>
             <div
-              className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs"
+              className="fixed inset-0 z-50 bg-[var(--token-overlay-backdrop-overlay-backdrop-2,#0F10144d)]"
               onClick={closeSelectionMenu}
               aria-hidden="true"
             />
@@ -1110,10 +1166,10 @@ export function TableActionsMenu({ editor }: { editor: Editor }) {
               ref={selection.axis === 'column' ? columnMenuRef : rowMenuRef}
               data-table-menu="true"
               data-editor-popover="true"
-              className="mybook-table-manual-menu fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-[var(--app-border)] bg-popover p-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-popover-foreground shadow-2xl animate-in slide-in-from-bottom-4 duration-200"
+              className="mybook-table-manual-menu fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-[var(--token-overlay-foreground-primary)] shadow-2xl animate-in slide-in-from-bottom-4 duration-200"
               role="menu"
             >
-              <div className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-muted-foreground/30" aria-hidden="true" />
+              <div className="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-muted-foreground/30" aria-hidden="true" />
               <GripMenuContent editor={editor} geometry={geometry} selection={selection} onClose={closeSelectionMenu} />
             </div>
           </>
@@ -1122,7 +1178,7 @@ export function TableActionsMenu({ editor }: { editor: Editor }) {
             ref={selection.axis === 'column' ? columnMenuRef : rowMenuRef}
             data-table-menu="true"
             data-editor-popover="true"
-            className="mybook-table-manual-menu fixed z-50 w-64 max-h-[min(24rem,calc(100dvh-5rem))] overflow-y-auto rounded-xl border border-[var(--app-border)] bg-popover p-1 text-popover-foreground shadow-lg"
+            className="mybook-table-manual-menu fixed z-50 w-64 max-h-[min(24rem,calc(100dvh-5rem))] overflow-y-auto rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)]"
             style={selection.axis === 'row'
               ? {
                   top: rowMenuTop ?? rowGripMenuTop(selection.rect.top + selection.rect.height / 2 - 9, selection.rect.top + selection.rect.height / 2 + 9, 360),

@@ -901,7 +901,7 @@ export function DatabaseBlockNodeView({ node, updateAttributes, selected }: Node
                     >
                       ⋯
                     </summary>
-                    <div data-editor-popover="true" className="fixed left-3 right-3 top-24 z-50 max-h-[min(70vh,calc(100dvh-var(--mybook-keyboard-offset,0px)-7rem))] overflow-auto rounded-[8px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1 shadow-lg sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-1 sm:w-44">
+                    <div data-editor-popover="true" className="fixed left-3 right-3 top-24 z-50 max-h-[min(70vh,calc(100dvh-var(--mybook-keyboard-offset,0px)-7rem))] overflow-auto rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-1 sm:w-44">
                       <button
                         type="button"
                         aria-label="Move row up"

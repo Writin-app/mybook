@@ -142,6 +142,13 @@ describe('HomePage folder creation', () => {
     expect(screen.queryByText('No files yet')).not.toBeInTheDocument()
   })
 
+  it('keeps the Recent/Frequent row in flow and sticky below the header', () => {
+    render(<MemoryRouter><HomePage /></MemoryRouter>)
+
+    const filterRow = screen.getByRole('group', { name: 'File filter' }).parentElement
+    expect(filterRow).toHaveClass('top-14')
+  })
+
   it('requires confirmation before deleting a recent file', async () => {
     mockLibraryData.files = [{
       id: 'file-1',
@@ -163,7 +170,7 @@ describe('HomePage folder creation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete file Notes' }))
 
     expect(fileRepository.delete).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toHaveTextContent('Move "Notes" to Trash?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Move "Notes" to Trash?')
 
     fireEvent.click(screen.getByRole('button', { name: 'Move to Trash' }))
 

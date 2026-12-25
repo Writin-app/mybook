@@ -7,6 +7,9 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
+import { Button } from '../components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog'
+
 import { authApiUrl, getAuthConfigError, isBackendAuthEnabled, useAuthStore } from '../stores/useAuthStore'
 import {
   type DriveVaultSummary,
@@ -362,36 +365,27 @@ export function LoginPage() {
         ) : null}
       </section>
 
-      {isLocalSetupOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/40 px-3 pb-3 pt-[calc(1rem+env(safe-area-inset-top))] sm:items-center sm:justify-center sm:p-6" role="presentation">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="local-workspace-title"
-            className="max-h-full w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[var(--app-border)] bg-background p-5 shadow-xl sm:rounded-2xl sm:p-6"
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <FolderOpenIcon aria-hidden="true" className="size-6" />
-              </div>
-              <div>
-                <h2 id="local-workspace-title" className="text-lg font-semibold leading-7">
-                  {supportsDeviceFolder ? 'Select Local Vault Folder' : 'Create Private Device Vault'}
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  {supportsDeviceFolder
-                    ? 'Choose where this device should keep your files and folders.'
-                    : "This browser doesn't support saving directly into a chosen folder. Your documents stay in this browser's private storage on this device."}
-                </p>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Local vaults stay private to this device. Export copies to Files or optionally connect Google Drive at any time.
-                </p>
-              </div>
+      <Dialog open={isLocalSetupOpen} onOpenChange={(open) => { if (!open && !isCreatingLocalWorkspace) setIsLocalSetupOpen(false) }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <div className="mb-1 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <FolderOpenIcon aria-hidden="true" className="size-6" />
             </div>
+            <DialogTitle>
+              {supportsDeviceFolder ? 'Select Local Vault Folder' : 'Create Private Device Vault'}
+            </DialogTitle>
+            <DialogDescription>
+              {supportsDeviceFolder
+                ? 'Choose where this device should keep your files and folders.'
+                : "This browser doesn't support saving directly into a chosen folder. Your documents stay in this browser's private storage on this device."}
+              {' '}Local vaults stay private to this device. Export copies to Files or optionally connect Google Drive at any time.
+            </DialogDescription>
+          </DialogHeader>
 
-            {cloudSetupError ? <p role="alert" className="mt-4 text-sm text-destructive">{cloudSetupError}</p> : null}
+          {cloudSetupError ? <p role="alert" className="text-sm text-destructive">{cloudSetupError}</p> : null}
 
-            <label htmlFor="workspace-name" className="mt-5 block text-sm font-medium text-foreground">
+          <div>
+            <label htmlFor="workspace-name" className="block text-sm font-medium text-foreground">
               Vault name
             </label>
             <input
@@ -401,262 +395,249 @@ export function LoginPage() {
               className="mt-2 h-11 w-full rounded-[var(--radius-control)] border border-[var(--app-border)] bg-background px-3 text-base outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
               placeholder="Writin"
             />
+          </div>
 
-            <fieldset className="mt-5">
-              <legend className="text-sm font-medium text-foreground">Storage location</legend>
-              <div className="mt-2 grid gap-3">
-                <label
-                  className={`flex cursor-pointer gap-3 rounded-lg border p-4 transition ${supportsDeviceFolder ? 'border-[var(--app-border)] hover:border-[var(--accent)]/60' : 'cursor-not-allowed border-[var(--app-border)] bg-muted/40 opacity-70'} ${storagePreference === 'file-system' ? 'ring-2 ring-[var(--accent)]/30' : ''}`}
-                >
+          <fieldset>
+            <legend className="text-sm font-medium text-foreground">Storage location</legend>
+            <div className="mt-2 grid gap-3">
+              <label
+                className={`flex cursor-pointer gap-3 rounded-lg border p-4 transition ${supportsDeviceFolder ? 'border-[var(--app-border)] hover:border-[var(--accent)]/60' : 'cursor-not-allowed border-[var(--app-border)] bg-muted/40 opacity-70'} ${storagePreference === 'file-system' ? 'ring-2 ring-[var(--accent)]/30' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="local-storage"
+                  value="file-system"
+                  checked={storagePreference === 'file-system'}
+                  disabled={!supportsDeviceFolder}
+                  onChange={() => setStoragePreference('file-system')}
+                  className="mt-1 size-4 accent-[var(--accent)]"
+                />
+                <span>
+                  <span className="block text-sm font-medium text-foreground">Choose a folder on this device</span>
+                  <span className="mt-1 block text-sm leading-6 text-muted-foreground">
+                    Best for macOS, Windows, and supported browsers. Files stay visible directly outside the app.
+                  </span>
+                  {!supportsDeviceFolder ? (
+                    <span className="mt-1 block text-xs font-medium text-muted-foreground">
+                      Direct folder selection is not available in this browser.
+                    </span>
+                  ) : null}
+                  {supportsDeviceFolder ? (
+                    <span className="mt-4 block border-t border-[var(--app-border)] pt-3">
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.preventDefault()
+                          void browseLocalFolder()
+                        }}
+                        disabled={isPickingDirectory || isCreatingLocalWorkspace}
+                        className="min-h-10 rounded-[var(--radius-control)] border border-[var(--app-border)] px-3 text-sm font-semibold transition hover:bg-muted disabled:opacity-60"
+                      >
+                        {isPickingDirectory ? 'Opening...' : selectedDirectory ? 'Change folder' : 'Browse folder'}
+                      </button>
+                      <span className="mt-2 block text-xs font-medium text-muted-foreground">
+                        {selectedDirectory ? `Selected folder: ${selectedDirectory.name}` : 'No folder selected yet.'}
+                      </span>
+                    </span>
+                  ) : null}
+                </span>
+              </label>
+
+              <label className={`flex cursor-pointer gap-3 rounded-lg border border-[var(--app-border)] p-4 transition hover:border-[var(--accent)]/60 ${storagePreference === 'private' ? 'ring-2 ring-[var(--accent)]/30' : ''}`}>
+                <input
+                  type="radio"
+                  name="local-storage"
+                  value="private"
+                  checked={storagePreference === 'private'}
+                  onChange={() => setStoragePreference('private')}
+                  className="mt-1 size-4 accent-[var(--accent)]"
+                />
+                <span>
+                  <span className="block text-sm font-medium text-foreground">Use private device storage</span>
+                  <span className="mt-1 block text-sm leading-6 text-muted-foreground">
+                    Works across devices including iPhone and iPad. Export copies or connect Google Drive to back up work.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          {localSetupError ? (
+            <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+              {localSetupError}
+            </p>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsLocalSetupOpen(false)}
+              disabled={isCreatingLocalWorkspace}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void startLocalWorkspace()}
+              disabled={isCreatingLocalWorkspace}
+            >
+              {isCreatingLocalWorkspace ? 'Opening...' : 'Open Vault'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isCloudSetupOpen} onOpenChange={(open) => { if (!open && !isCreatingCloudWorkspace) setIsCloudSetupOpen(false) }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <div className="mb-1 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <CloudArrowUpIcon aria-hidden="true" className="size-6" />
+            </div>
+            <DialogTitle>Set Up Google Drive Vault</DialogTitle>
+            <DialogDescription>
+              {existingVaults.length > 0
+                ? 'Select an existing vault from your Google Drive or create a new one.'
+                : 'Choose the name for your root folder in Google Drive. All documents and spreadsheets will be kept inside this folder.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {isLoadingExistingVaults ? (
+            <div className="my-8 flex items-center justify-center gap-3 text-sm text-muted-foreground">
+              <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <span>Checking your Google Drive for existing vaults...</span>
+            </div>
+          ) : existingVaults.length > 0 ? (
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-medium text-foreground">Vault selection</legend>
+              <div
+                className={`rounded-lg border p-4 transition border-[var(--app-border)] hover:border-[var(--accent)]/60 ${vaultChoiceMode === 'select' ? 'ring-2 ring-[var(--accent)]/30' : ''}`}
+              >
+                <label className="flex cursor-pointer gap-3">
                   <input
                     type="radio"
-                    name="local-storage"
-                    value="file-system"
-                    checked={storagePreference === 'file-system'}
-                    disabled={!supportsDeviceFolder}
-                    onChange={() => setStoragePreference('file-system')}
+                    name="vault-choice"
+                    value="select"
+                    checked={vaultChoiceMode === 'select'}
+                    onChange={() => setVaultChoiceMode('select')}
                     className="mt-1 size-4 accent-[var(--accent)]"
                   />
-                  <span>
-                    <span className="block text-sm font-medium text-foreground">Choose a folder on this device</span>
+                  <div>
+                    <span className="block text-sm font-medium text-foreground">Select an existing vault</span>
                     <span className="mt-1 block text-sm leading-6 text-muted-foreground">
-                      Best for macOS, Windows, and supported browsers. Files stay visible directly outside the app.
+                      Connect to a vault previously created in Google Drive.
                     </span>
-                    {!supportsDeviceFolder ? (
-                      <span className="mt-1 block text-xs font-medium text-muted-foreground">
-                        Direct folder selection is not available in this browser.
-                      </span>
-                    ) : null}
-                    {supportsDeviceFolder ? (
-                      <span className="mt-4 block border-t border-[var(--app-border)] pt-3">
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.preventDefault()
-                            void browseLocalFolder()
-                          }}
-                          disabled={isPickingDirectory || isCreatingLocalWorkspace}
-                          className="min-h-10 rounded-[var(--radius-control)] border border-[var(--app-border)] px-3 text-sm font-semibold transition hover:bg-muted disabled:opacity-60"
-                        >
-                          {isPickingDirectory ? 'Opening...' : selectedDirectory ? 'Change folder' : 'Browse folder'}
-                        </button>
-                        <span className="mt-2 block text-xs font-medium text-muted-foreground">
-                          {selectedDirectory ? `Selected folder: ${selectedDirectory.name}` : 'No folder selected yet.'}
+                  </div>
+                </label>
+                {vaultChoiceMode === 'select' ? (
+                  <div className="mt-3 space-y-2 pl-7">
+                    {existingVaults.map((vault) => (
+                      <label
+                        key={vault.id}
+                        className={`flex cursor-pointer items-center justify-between rounded-md border p-2.5 text-sm transition ${selectedVaultId === vault.id ? 'border-[var(--accent)] bg-muted/60 font-medium' : 'border-[var(--app-border)] hover:bg-muted/30'}`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <FolderOpenIcon className="size-4 text-primary shrink-0" />
+                          <span>{vault.name}</span>
                         </span>
-                      </span>
-                    ) : null}
-                  </span>
-                </label>
+                        <input
+                          type="radio"
+                          name="selected-vault"
+                          value={vault.id}
+                          checked={selectedVaultId === vault.id}
+                          onChange={() => {
+                            setSelectedVaultId(vault.id)
+                            setSelectedVaultName(vault.name)
+                          }}
+                          className="size-4 accent-[var(--accent)]"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
 
-                <label className={`flex cursor-pointer gap-3 rounded-lg border border-[var(--app-border)] p-4 transition hover:border-[var(--accent)]/60 ${storagePreference === 'private' ? 'ring-2 ring-[var(--accent)]/30' : ''}`}>
+              <div
+                className={`rounded-lg border p-4 transition border-[var(--app-border)] hover:border-[var(--accent)]/60 ${vaultChoiceMode === 'create' ? 'ring-2 ring-[var(--accent)]/30' : ''}`}
+              >
+                <label className="flex cursor-pointer gap-3">
                   <input
                     type="radio"
-                    name="local-storage"
-                    value="private"
-                    checked={storagePreference === 'private'}
-                    onChange={() => setStoragePreference('private')}
+                    name="vault-choice"
+                    value="create"
+                    checked={vaultChoiceMode === 'create'}
+                    onChange={() => setVaultChoiceMode('create')}
                     className="mt-1 size-4 accent-[var(--accent)]"
                   />
-                  <span>
-                    <span className="block text-sm font-medium text-foreground">Use private device storage</span>
+                  <div>
+                    <span className="block text-sm font-medium text-foreground">Create a new vault</span>
                     <span className="mt-1 block text-sm leading-6 text-muted-foreground">
-                      Works across devices including iPhone and iPad. Export copies or connect Google Drive to back up work.
+                      Start a new root folder on Google Drive.
                     </span>
-                  </span>
+                  </div>
                 </label>
+                {vaultChoiceMode === 'create' ? (
+                  <div className="mt-3 pl-7">
+                    <label htmlFor="new-cloud-vault-name" className="block text-xs font-medium text-foreground">
+                      Vault name
+                    </label>
+                    <input
+                      id="new-cloud-vault-name"
+                      value={cloudVaultName}
+                      onChange={(event) => {
+                        setCloudVaultName(event.target.value)
+                        setCloudSetupError(null)
+                      }}
+                      aria-invalid={Boolean(vaultNameConflict || vaultNameCheckError)}
+                      aria-describedby={vaultNameStatus ? 'cloud-vault-name-status' : undefined}
+                      className="mt-1.5 h-10 w-full rounded-[var(--radius-control)] border border-[var(--app-border)] bg-background px-3 text-sm outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
+                      placeholder="Writin"
+                    />
+                    {vaultNameStatus}
+                  </div>
+                ) : null}
               </div>
             </fieldset>
-
-            {localSetupError ? (
-              <p role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-                {localSetupError}
-              </p>
-            ) : null}
-
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setIsLocalSetupOpen(false)}
-                disabled={isCreatingLocalWorkspace}
-                className="min-h-11 rounded-[var(--radius-control)] border border-[var(--app-border)] px-4 text-sm font-semibold transition hover:bg-muted disabled:opacity-60"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void startLocalWorkspace()}
-                disabled={isCreatingLocalWorkspace}
-                className="min-h-11 rounded-[var(--radius-control)] bg-foreground px-4 text-sm font-semibold text-background transition hover:opacity-90 disabled:opacity-60"
-              >
-                {isCreatingLocalWorkspace ? 'Opening...' : 'Open Vault'}
-              </button>
+          ) : (
+            <div>
+              <label htmlFor="cloud-vault-name" className="block text-sm font-medium text-foreground">
+                Vault name
+              </label>
+              <input
+                id="cloud-vault-name"
+                value={cloudVaultName}
+                onChange={(event) => {
+                  setCloudVaultName(event.target.value)
+                  setCloudSetupError(null)
+                }}
+                aria-invalid={Boolean(vaultNameConflict || vaultNameCheckError)}
+                aria-describedby={vaultNameStatus ? 'cloud-vault-name-status' : undefined}
+                className="mt-2 h-11 w-full rounded-[var(--radius-control)] border border-[var(--app-border)] bg-background px-3 text-base outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
+                placeholder="Writin"
+              />
+              {vaultNameStatus}
             </div>
-          </section>
-        </div>
-      ) : null}
+          )}
 
-      {isCloudSetupOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/40 px-3 pb-3 pt-[calc(1rem+env(safe-area-inset-top))] sm:items-center sm:justify-center sm:p-6" role="presentation">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="cloud-workspace-title"
-            className="max-h-full w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[var(--app-border)] bg-background p-5 shadow-xl sm:rounded-2xl sm:p-6"
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <CloudArrowUpIcon aria-hidden="true" className="size-6" />
-              </div>
-              <div>
-                <h2 id="cloud-workspace-title" className="text-lg font-semibold leading-7">
-                  Set Up Google Drive Vault
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  {existingVaults.length > 0
-                    ? 'Select an existing vault from your Google Drive or create a new one.'
-                    : 'Choose the name for your root folder in Google Drive. All documents and spreadsheets will be kept inside this folder.'}
-                </p>
-              </div>
-            </div>
-
-            {isLoadingExistingVaults ? (
-              <div className="my-8 flex items-center justify-center gap-3 text-sm text-muted-foreground">
-                <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                <span>Checking your Google Drive for existing vaults...</span>
-              </div>
-            ) : existingVaults.length > 0 ? (
-              <fieldset className="mt-5 space-y-3">
-                <legend className="text-sm font-medium text-foreground">Vault selection</legend>
-                <div
-                  className={`rounded-lg border p-4 transition border-[var(--app-border)] hover:border-[var(--accent)]/60 ${vaultChoiceMode === 'select' ? 'ring-2 ring-[var(--accent)]/30' : ''}`}
-                >
-                  <label className="flex cursor-pointer gap-3">
-                    <input
-                      type="radio"
-                      name="vault-choice"
-                      value="select"
-                      checked={vaultChoiceMode === 'select'}
-                      onChange={() => setVaultChoiceMode('select')}
-                      className="mt-1 size-4 accent-[var(--accent)]"
-                    />
-                    <div>
-                      <span className="block text-sm font-medium text-foreground">Select an existing vault</span>
-                      <span className="mt-1 block text-sm leading-6 text-muted-foreground">
-                        Connect to a vault previously created in Google Drive.
-                      </span>
-                    </div>
-                  </label>
-                  {vaultChoiceMode === 'select' ? (
-                    <div className="mt-3 space-y-2 pl-7">
-                      {existingVaults.map((vault) => (
-                        <label
-                          key={vault.id}
-                          className={`flex cursor-pointer items-center justify-between rounded-md border p-2.5 text-sm transition ${selectedVaultId === vault.id ? 'border-[var(--accent)] bg-muted/60 font-medium' : 'border-[var(--app-border)] hover:bg-muted/30'}`}
-                        >
-                          <span className="flex items-center gap-2">
-                            <FolderOpenIcon className="size-4 text-primary shrink-0" />
-                            <span>{vault.name}</span>
-                          </span>
-                          <input
-                            type="radio"
-                            name="selected-vault"
-                            value={vault.id}
-                            checked={selectedVaultId === vault.id}
-                            onChange={() => {
-                              setSelectedVaultId(vault.id)
-                              setSelectedVaultName(vault.name)
-                            }}
-                            className="size-4 accent-[var(--accent)]"
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-
-                <div
-                  className={`rounded-lg border p-4 transition border-[var(--app-border)] hover:border-[var(--accent)]/60 ${vaultChoiceMode === 'create' ? 'ring-2 ring-[var(--accent)]/30' : ''}`}
-                >
-                  <label className="flex cursor-pointer gap-3">
-                    <input
-                      type="radio"
-                      name="vault-choice"
-                      value="create"
-                      checked={vaultChoiceMode === 'create'}
-                      onChange={() => setVaultChoiceMode('create')}
-                      className="mt-1 size-4 accent-[var(--accent)]"
-                    />
-                    <div>
-                      <span className="block text-sm font-medium text-foreground">Create a new vault</span>
-                      <span className="mt-1 block text-sm leading-6 text-muted-foreground">
-                        Start a new root folder on Google Drive.
-                      </span>
-                    </div>
-                  </label>
-                  {vaultChoiceMode === 'create' ? (
-                    <div className="mt-3 pl-7">
-                      <label htmlFor="new-cloud-vault-name" className="block text-xs font-medium text-foreground">
-                        Vault name
-                      </label>
-                      <input
-                        id="new-cloud-vault-name"
-                        value={cloudVaultName}
-                        onChange={(event) => {
-                          setCloudVaultName(event.target.value)
-                          setCloudSetupError(null)
-                        }}
-                        aria-invalid={Boolean(vaultNameConflict || vaultNameCheckError)}
-                        aria-describedby={vaultNameStatus ? 'cloud-vault-name-status' : undefined}
-                        className="mt-1.5 h-10 w-full rounded-[var(--radius-control)] border border-[var(--app-border)] bg-background px-3 text-sm outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
-                        placeholder="Writin"
-                      />
-                      {vaultNameStatus}
-                    </div>
-                  ) : null}
-                </div>
-              </fieldset>
-            ) : (
-              <div className="mt-5">
-                <label htmlFor="cloud-vault-name" className="block text-sm font-medium text-foreground">
-                  Vault name
-                </label>
-                <input
-                  id="cloud-vault-name"
-                  value={cloudVaultName}
-                  onChange={(event) => {
-                    setCloudVaultName(event.target.value)
-                    setCloudSetupError(null)
-                  }}
-                  aria-invalid={Boolean(vaultNameConflict || vaultNameCheckError)}
-                  aria-describedby={vaultNameStatus ? 'cloud-vault-name-status' : undefined}
-                  className="mt-2 h-11 w-full rounded-[var(--radius-control)] border border-[var(--app-border)] bg-background px-3 text-base outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
-                  placeholder="Writin"
-                />
-                {vaultNameStatus}
-              </div>
-            )}
-
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setIsCloudSetupOpen(false)}
-                disabled={isCreatingCloudWorkspace}
-                className="min-h-11 rounded-[var(--radius-control)] border border-[var(--app-border)] px-4 text-sm font-semibold transition hover:bg-muted disabled:opacity-60"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void startCloudWorkspace()}
-                disabled={isCloudSetupActionDisabled}
-                className="min-h-11 rounded-[var(--radius-control)] bg-foreground px-4 text-sm font-semibold text-background transition hover:opacity-90 disabled:opacity-60"
-              >
-                {isCreatingCloudWorkspace ? 'Opening...' : vaultChoiceMode === 'select' && existingVaults.length > 0 ? 'Open Vault' : 'Create Vault'}
-              </button>
-            </div>
-          </section>
-        </div>
-      ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsCloudSetupOpen(false)}
+              disabled={isCreatingCloudWorkspace}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void startCloudWorkspace()}
+              disabled={isCloudSetupActionDisabled}
+            >
+              {isCreatingCloudWorkspace ? 'Opening...' : vaultChoiceMode === 'select' && existingVaults.length > 0 ? 'Open Vault' : 'Create Vault'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }

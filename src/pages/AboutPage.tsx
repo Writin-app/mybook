@@ -24,6 +24,8 @@ import {
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../components/ui/dialog'
+
 import { APP_VERSION } from '../config/app'
 import {
   canPickDeviceDirectory,
@@ -1627,125 +1629,105 @@ export function AboutPage() {
       </footer>
 
       {/* In-Page Get Started & Sign In Modal (Single-Page Seamless Flow) */}
-      {isAuthModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="auth-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md"
-        >
-          <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--app-border)] bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95">
+      <Dialog open={isAuthModalOpen} onOpenChange={setIsAuthModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="mb-1 flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <img src="/pwa-192.svg" alt="" className="size-7 rounded-md" />
+            </div>
+            <DialogTitle>Get Started with Writin</DialogTitle>
+            <DialogDescription>
+              Choose your storage vault. You own 100% of your notes.
+            </DialogDescription>
+          </DialogHeader>
+
+          {authModalError && (
+            <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+              {authModalError}
+            </div>
+          )}
+
+          <div className="space-y-3">
+            {/* Option 1: Instant Local Device Vault */}
             <button
               type="button"
-              onClick={() => setIsAuthModalOpen(false)}
-              aria-label="Close dialog"
-              className="absolute right-4 top-4 flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+              disabled={isCreatingLocal}
+              onClick={handleStartInstantLocal}
+              className="group flex w-full items-start gap-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-left transition hover:border-emerald-500 hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
-              <XMarkIcon className="size-5" />
-            </button>
-
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <img src="/pwa-192.svg" alt="" className="size-7 rounded-md" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <CircleStackIcon className="size-5" />
               </div>
-              <div>
-                <h3 id="auth-modal-title" className="text-lg font-bold text-foreground">
-                  Get Started with Writin
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  Choose your storage vault. You own 100% of your notes.
+              <div className="flex-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-foreground">Private Device Vault</span>
+                  <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold font-mono text-emerald-700 dark:text-emerald-300">
+                    1-Click Instant
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Stored in browser IndexedDB. Works completely offline with zero accounts needed.
                 </p>
               </div>
-            </div>
+            </button>
 
-            {authModalError && (
-              <div role="alert" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
-                {authModalError}
-              </div>
+            {/* Option 2: Choose Local Device Folder (if supported) */}
+            {supportsDeviceFolder && (
+              <button
+                type="button"
+                disabled={isCreatingLocal}
+                onClick={handlePickLocalFolder}
+                className="group flex w-full items-start gap-3.5 rounded-xl border border-[var(--app-border)] bg-background p-4 text-left transition hover:border-primary hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <FolderOpenIcon className="size-5" />
+                </div>
+                <div className="flex-1">
+                  <span className="text-sm font-bold text-foreground">Select Local Folder</span>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Pick a real folder on your device. Edit files directly on your disk.
+                  </p>
+                </div>
+              </button>
             )}
 
-            <div className="mt-6 space-y-3">
-              {/* Option 1: Instant Local Device Vault */}
-              <button
-                type="button"
-                disabled={isCreatingLocal}
-                onClick={handleStartInstantLocal}
-                className="group flex w-full items-start gap-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-left transition hover:border-emerald-500 hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-              >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <CircleStackIcon className="size-5" />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-foreground">Private Device Vault</span>
-                    <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold font-mono text-emerald-700 dark:text-emerald-300">
-                      1-Click Instant
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Stored in browser IndexedDB. Works completely offline with zero accounts needed.
-                  </p>
-                </div>
-              </button>
-
-              {/* Option 2: Choose Local Device Folder (if supported) */}
-              {supportsDeviceFolder && (
-                <button
-                  type="button"
-                  disabled={isCreatingLocal}
-                  onClick={handlePickLocalFolder}
-                  className="group flex w-full items-start gap-3.5 rounded-xl border border-[var(--app-border)] bg-background p-4 text-left transition hover:border-primary hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <FolderOpenIcon className="size-5" />
-                  </div>
-                  <div className="flex-1">
-                    <span className="text-sm font-bold text-foreground">Select Local Folder</span>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Pick a real folder on your device. Edit files directly on your disk.
-                    </p>
-                  </div>
-                </button>
-              )}
-
-              {/* Option 3: Connect Google Drive */}
-              <button
-                type="button"
-                disabled={isCreatingLocal}
-                onClick={handleStartGoogleLogin}
-                className="group flex w-full items-start gap-3.5 rounded-xl border border-blue-500/30 bg-blue-500/5 p-4 text-left transition hover:border-blue-500 hover:bg-blue-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                  <CloudArrowUpIcon className="size-5" />
-                </div>
-                <div className="flex-1">
-                  <span className="text-sm font-bold text-foreground">Connect Google Drive</span>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Sync notes &amp; sheets across devices using your personal Google Drive vault.
-                  </p>
-                </div>
-              </button>
-            </div>
-
-            <div className="mt-6 flex items-center justify-between border-t border-[var(--app-border)] pt-4 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
-                <ShieldCheckIcon className="size-4" />
-                100% Private Ownership
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsAuthModalOpen(false)
-                  navigate('/login')
-                }}
-                className="font-medium text-foreground hover:underline"
-              >
-                Full vault options →
-              </button>
-            </div>
+            {/* Option 3: Connect Google Drive */}
+            <button
+              type="button"
+              disabled={isCreatingLocal}
+              onClick={handleStartGoogleLogin}
+              className="group flex w-full items-start gap-3.5 rounded-xl border border-blue-500/30 bg-blue-500/5 p-4 text-left transition hover:border-blue-500 hover:bg-blue-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <CloudArrowUpIcon className="size-5" />
+              </div>
+              <div className="flex-1">
+                <span className="text-sm font-bold text-foreground">Connect Google Drive</span>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Sync notes &amp; sheets across devices using your personal Google Drive vault.
+                </p>
+              </div>
+            </button>
           </div>
-        </div>
-      )}
+
+          <div className="flex items-center justify-between border-t border-[var(--token-colors-border-subtle)] pt-4 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
+              <ShieldCheckIcon className="size-4" />
+              100% Private Ownership
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setIsAuthModalOpen(false)
+                navigate('/login')
+              }}
+              className="font-medium text-foreground hover:underline"
+            >
+              Full vault options →
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

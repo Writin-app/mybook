@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { MouseEvent } from 'react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FolderManagerView } from './FolderManagerView'
 import { fileRepository, folderRepository } from '../../database/repositories'
@@ -71,6 +71,10 @@ beforeAll(() => {
   })
 })
 
+afterEach(() => {
+  cleanup()
+})
+
 describe('FolderManagerView folder creation', () => {
   beforeEach(() => {
     mockNavigate.mockClear()
@@ -114,6 +118,13 @@ describe('FolderManagerView folder creation', () => {
     expect(screen.queryByRole('navigation', { name: 'Folder path' })).not.toBeInTheDocument()
   })
 
+  it('keeps the Folders/Favorites row in flow and sticky below the header', () => {
+    render(<MemoryRouter><FolderManagerView folderId={null} /></MemoryRouter>)
+
+    const filterRow = screen.getByRole('group', { name: 'Library filter' }).parentElement
+    expect(filterRow).toHaveClass('top-14')
+  })
+
   it('requires confirmation before deleting a file inside a folder', async () => {
     mockLibraryData.folders = [{
       id: 'folder-1',
@@ -144,7 +155,7 @@ describe('FolderManagerView folder creation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete file Notes' }))
 
     expect(fileRepository.delete).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toHaveTextContent('Move "Notes" to Trash?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Move "Notes" to Trash?')
 
     fireEvent.click(screen.getByRole('button', { name: 'Move to Trash' }))
 
@@ -178,7 +189,7 @@ describe('FolderManagerView folder creation', () => {
     fireEvent.click(deleteButton!)
 
     expect(folderRepository.delete).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toHaveTextContent('Move "Projects" to Trash?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Move "Projects" to Trash?')
 
     fireEvent.click(screen.getByRole('button', { name: 'Move to Trash' }))
 
@@ -201,6 +212,30 @@ describe('FolderManagerView folder creation', () => {
 
     render(<MemoryRouter><FolderManagerView folderId={null} /></MemoryRouter>)
     expect(screen.queryByText('No folders or files')).not.toBeInTheDocument()
+  })
+
+  it('persists the selected list or grid view mode in localStorage', () => {
+    window.localStorage.removeItem('writin:library-view-mode')
+    mockLibraryData.folders = [{
+      id: 'folder-1',
+      driveFolderId: null,
+      name: 'Projects',
+      parentId: null,
+      createdAt: '2026-09-01T00:00:00.000Z',
+      updatedAt: '2026-09-01T00:00:00.000Z',
+      isDeleted: false,
+    }]
+
+    const { unmount } = render(<MemoryRouter><FolderManagerView folderId={null} /></MemoryRouter>)
+    expect(document.querySelector('[data-slot="folder-illustration"][data-size="xxl"]')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText('Grid view'))
+    expect(document.querySelector('[data-slot="folder-illustration"][data-size="xxl"]')).toBeInTheDocument()
+    expect(window.localStorage.getItem('writin:library-view-mode')).toBe('grid')
+
+    unmount()
+    render(<MemoryRouter><FolderManagerView folderId={null} /></MemoryRouter>)
+    expect(document.querySelector('[data-slot="folder-illustration"][data-size="xxl"]')).toBeInTheDocument()
   })
 })
 

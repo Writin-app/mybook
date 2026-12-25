@@ -3,6 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { Button } from '../ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { Input } from '../ui/input'
 
 export interface VideoEditLinkPopoverProps {
@@ -70,7 +71,7 @@ export function VideoEditLinkPopover({ initialUrl, onSave, onClose }: VideoEditL
       contentEditable={false}
       role="dialog"
       aria-label="Edit video link"
-      className="absolute top-11 right-0 z-50 w-[min(22rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] rounded-[12px] border border-[var(--app-border)] bg-[var(--app-surface)] p-3 text-foreground shadow-[0_16px_40px_rgba(0,0,0,0.18)] outline-none"
+      className="absolute top-11 right-0 z-50 w-[min(22rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-3 text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] outline-none"
       data-video-edit-link-popover="true"
       data-editor-popover="true"
     >
@@ -82,16 +83,23 @@ export function VideoEditLinkPopover({ initialUrl, onSave, onClose }: VideoEditL
             Edit video link
           </span>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Close edit video link"
-          onClick={onClose}
-          className="rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Close edit video link"
+                onClick={onClose}
+                className="rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" />
+              </Button>
+            }
+          />
+          <TooltipContent>Close</TooltipContent>
+        </Tooltip>
       </div>
 
       {/* Form */}
@@ -110,19 +118,25 @@ export function VideoEditLinkPopover({ initialUrl, onSave, onClose }: VideoEditL
             className={`h-9 w-full rounded-lg text-xs ${url ? 'pr-8' : ''}`}
           />
           {url ? (
-            <button
-              type="button"
-              aria-label="Clear URL"
-              title="Clear URL"
-              onClick={() => {
-                setUrl('')
-                setError(null)
-                inputRef.current?.focus()
-              }}
-              className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-3.5" />
-            </button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label="Clear URL"
+                    onClick={() => {
+                      setUrl('')
+                      setError(null)
+                      inputRef.current?.focus()
+                    }}
+                    className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-3.5" />
+                  </button>
+                }
+              />
+              <TooltipContent>Clear URL</TooltipContent>
+            </Tooltip>
           ) : null}
         </div>
 

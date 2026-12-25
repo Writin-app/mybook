@@ -57,7 +57,7 @@ export function VideoFullscreenViewer({
       role="dialog"
       aria-modal="true"
       aria-label="Video full screen preview"
-      className="fixed inset-0 z-[9999] flex flex-col items-center justify-between bg-black/90 backdrop-blur-md select-none"
+      className="fixed inset-0 z-[9999] flex flex-col items-center justify-between bg-black/90 select-none animate-in fade-in-0 duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}

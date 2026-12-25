@@ -32,6 +32,7 @@ import {
 } from 'react'
 
 import { Button } from '../ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -363,67 +364,91 @@ export function ImageBlockNodeView({
           >
             {/* Desktop Only: 1. Replace Button */}
             <div className="mybook-desktop-only-action">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Replace image"
-                title="Replace image"
-                onClick={handleOpenReplace}
-                className="mybook-image-toolbar-button"
-              >
-                <HugeiconsIcon icon={ReloadIcon} strokeWidth={2} className="size-4" />
-              </Button>
-            </div>
-
-            {/* Desktop Only: 2. Full screen Button */}
-            <div className="mybook-desktop-only-action">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Full screen"
-                title="Full screen"
-                onClick={() => setShowFullscreen(true)}
-                className="mybook-image-toolbar-button"
-              >
-                <HugeiconsIcon icon={ArrowExpandIcon} strokeWidth={2} className="size-4" />
-              </Button>
-            </div>
-
-            {/* Desktop Only: 3. Copy Button */}
-            <div className="mybook-desktop-only-action">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={copied ? 'Copied' : 'Copy block'}
-                title={copied ? 'Copied' : 'Copy block'}
-                onClick={handleCopy}
-                className="mybook-image-toolbar-button"
-              >
-                <HugeiconsIcon icon={copied ? Tick02Icon : CopyIcon} strokeWidth={2} className="size-4" />
-              </Button>
-            </div>
-
-            {/* Desktop Only: 4. Align Dropdown */}
-            <div className="mybook-desktop-only-action">
-              <DropdownMenu open={isAlignOpen} onOpenChange={setIsAlignOpen}>
-                <DropdownMenuTrigger
+              <Tooltip>
+                <TooltipTrigger
                   render={
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      aria-label="Align image"
-                      title={`Align (${align})`}
+                      aria-label="Replace image"
+                      onClick={handleOpenReplace}
                       className="mybook-image-toolbar-button"
-                    />
+                    >
+                      <HugeiconsIcon icon={ReloadIcon} strokeWidth={2} className="size-4" />
+                    </Button>
                   }
-                >
-                  <HugeiconsIcon icon={alignIcon} strokeWidth={2} className="size-4" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" sideOffset={6} className="min-w-32 rounded-xl">
+                />
+                <TooltipContent>Replace image</TooltipContent>
+              </Tooltip>
+            </div>
+
+            {/* Desktop Only: 2. Full screen Button */}
+            <div className="mybook-desktop-only-action">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Full screen"
+                      onClick={() => setShowFullscreen(true)}
+                      className="mybook-image-toolbar-button"
+                    >
+                      <HugeiconsIcon icon={ArrowExpandIcon} strokeWidth={2} className="size-4" />
+                    </Button>
+                  }
+                />
+                <TooltipContent>Full screen</TooltipContent>
+              </Tooltip>
+            </div>
+
+            {/* Desktop Only: 3. Copy Button */}
+            <div className="mybook-desktop-only-action">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={copied ? 'Copied' : 'Copy block'}
+                      onClick={handleCopy}
+                      className="mybook-image-toolbar-button"
+                    >
+                      <HugeiconsIcon icon={copied ? Tick02Icon : CopyIcon} strokeWidth={2} className="size-4" />
+                    </Button>
+                  }
+                />
+                <TooltipContent>{copied ? 'Copied' : 'Copy block'}</TooltipContent>
+              </Tooltip>
+            </div>
+
+            {/* Desktop Only: 4. Align Dropdown */}
+            <div className="mybook-desktop-only-action">
+              <DropdownMenu open={isAlignOpen} onOpenChange={setIsAlignOpen}>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Align image"
+                            className="mybook-image-toolbar-button"
+                          />
+                        }
+                      >
+                        <HugeiconsIcon icon={alignIcon} strokeWidth={2} className="size-4" />
+                      </DropdownMenuTrigger>
+                    }
+                  />
+                  <TooltipContent>{`Align (${align})`}</TooltipContent>
+                </Tooltip>
+                <DropdownMenuContent align="end" sideOffset={6} className="min-w-32">
                   <DropdownMenuItem
                     onClick={() => {
                       updateAttributes({ align: 'left' })
@@ -463,25 +488,31 @@ export function ImageBlockNodeView({
 
             {/* 5. More Dropdown / Mobile Bottom Sheet */}
             <DropdownMenu open={isMoreOpen} onOpenChange={setIsMoreOpen}>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="More image options"
-                    title="More options"
-                    className="mybook-image-toolbar-button"
-                  />
-                }
-              >
-                <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4" />
-              </DropdownMenuTrigger>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="More image options"
+                          className="mybook-image-toolbar-button"
+                        />
+                      }
+                    >
+                      <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4" />
+                    </DropdownMenuTrigger>
+                  }
+                />
+                <TooltipContent>More options</TooltipContent>
+              </Tooltip>
               <DropdownMenuContent
                 bottomSheet={isTouch}
                 align="end"
                 sideOffset={6}
-                className="min-w-56 rounded-xl p-1.5 shadow-lg"
+                className="min-w-56"
               >
                 {/* On mobile/touch, expose Replace, Fullscreen, Copy, and Alignment */}
                 {isTouch ? (

@@ -1,4 +1,4 @@
-import { Copy01Icon, Delete02Icon, Edit02Icon, FolderMoveToIcon, MoreHorizontalIcon } from '@hugeicons/core-free-icons'
+import { Copy01Icon, Delete02Icon, Edit02Icon, FolderMoveInIcon, MoreHorizontalIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useState } from 'react'
 import { useIsMobile } from '../../hooks/use-mobile'
@@ -63,7 +63,7 @@ export function FileActionsMenu({ fileName, folders, currentFolderId, onRename, 
             Duplicate
           </DropdownMenuItem>
           <DropdownMenuItem
-            leadingIcon={<HugeiconsIcon icon={FolderMoveToIcon} strokeWidth={1.75} className="size-4" />}
+            leadingIcon={<HugeiconsIcon icon={FolderMoveInIcon} strokeWidth={1.75} className="size-4" />}
             onClick={() => setIsMoveOpen(true)}
           >
             Move…

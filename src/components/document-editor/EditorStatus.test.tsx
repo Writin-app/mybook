@@ -12,6 +12,8 @@ describe('EditorStatus', () => {
     render(<EditorStatus status="pending" simplified />)
 
     expect(screen.getByRole('status')).toHaveTextContent('Saved')
+    expect(screen.getByRole('status')).toHaveAttribute('data-slot', 'badge')
+    expect(screen.getByRole('status').querySelector('[data-slot="icon-wrapper"]')).toHaveAttribute('data-size', '16')
     expect(screen.queryByText('Saving…')).not.toBeInTheDocument()
     expect(screen.queryByText('Synced')).not.toBeInTheDocument()
   })
@@ -20,6 +22,8 @@ describe('EditorStatus', () => {
     render(<EditorStatus status="saved-locally" workspace="local" simplified />)
 
     expect(screen.getByRole('status')).toHaveTextContent('Saved')
+    expect(screen.getByRole('status')).toHaveAttribute('data-slot', 'badge')
+    expect(screen.getByRole('status').querySelector('[data-slot="icon-wrapper"]')).toHaveAttribute('data-size', '16')
     expect(screen.queryByText(/Drive|Sync/i)).not.toBeInTheDocument()
   })
 
@@ -42,6 +46,8 @@ describe('EditorStatus', () => {
     render(<EditorStatus status="failed" simplified />)
 
     expect(screen.getByRole('status')).toHaveTextContent('Saved')
+    expect(screen.getByRole('status')).toHaveAttribute('data-slot', 'badge')
+    expect(screen.getByRole('status').querySelector('[data-slot="icon-wrapper"]')).toHaveAttribute('data-size', '16')
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
   })
 

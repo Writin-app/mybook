@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog'
-import { Button } from '../ui/button'
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from '../ui/alert-dialog'
 import { toast } from '../ui/toast'
 import {
   forgetDeviceDirectoryHandle,
@@ -72,40 +74,30 @@ export function MissingMirrorModal() {
   }
 
   return (
-    <Dialog open={isMirrorFolderMissing} onOpenChange={(open) => !open && handleKeepCloudOnly()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
-        <DialogHeader>
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-500">
+    <AlertDialog open={isMirrorFolderMissing} onOpenChange={(open) => !open && handleKeepCloudOnly()}>
+      <AlertDialogContent align="center">
+        <AlertDialogHeader align="center">
+          <AlertDialogMedia className="rounded-full bg-amber-500/10 text-amber-500">
             <ExclamationTriangleIcon className="h-6 w-6" />
-          </div>
-          <DialogTitle className="text-center text-lg font-semibold">
+          </AlertDialogMedia>
+          <AlertDialogTitle>
             Mirrored Local Folder Not Found
-          </DialogTitle>
-          <DialogDescription className="text-center text-muted-foreground text-sm">
+          </AlertDialogTitle>
+          <AlertDialogDescription>
             The local folder linked to this workspace was moved, renamed, or deleted on your computer.
             Your notes and files in Google Drive are completely safe.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-        <DialogFooter className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button
-            variant="outline"
-            onClick={handleKeepCloudOnly}
-            disabled={isProcessing}
-            className="w-full sm:w-auto"
-          >
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={handleKeepCloudOnly} disabled={isProcessing}>
             Keep in Cloud Only
-          </Button>
-          <Button
-            variant="default"
-            onClick={handleChooseNewFolder}
-            disabled={isProcessing}
-            className="w-full sm:w-auto"
-          >
+          </AlertDialogCancel>
+          <AlertDialogAction onClick={handleChooseNewFolder} disabled={isProcessing}>
             Choose New Folder
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

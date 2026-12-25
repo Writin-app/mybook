@@ -17,6 +17,7 @@ import {
 import { useLibraryData } from '../../hooks/useLibraryData'
 import type { MyBookFile } from '../../types/files'
 import { Button } from '../ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { Input } from '../ui/input'
 import { useDocumentLinkContext } from './DocumentLinkContext'
 import { documentLinkLocation, documentLinkTargets } from './documentLinkModel'
@@ -246,8 +247,8 @@ export function ImageLinkPopover({
       aria-label={title}
       className={
         isInline
-          ? 'absolute top-11 right-0 z-50 w-[min(22rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] rounded-[12px] border border-[var(--app-border)] bg-[var(--app-surface)] p-3 text-foreground shadow-[0_16px_40px_rgba(0,0,0,0.18)] outline-none'
-          : 'fixed z-50 w-[min(22rem,calc(100vw-1rem))] rounded-[12px] border border-[var(--app-border)] bg-[var(--app-surface)] p-3 text-foreground shadow-[0_16px_40px_rgba(0,0,0,0.18)] outline-none'
+          ? 'absolute top-11 right-0 z-50 w-[min(22rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-3 text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] outline-none'
+          : 'fixed z-50 w-[min(22rem,calc(100vw-1rem))] rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-3 text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] outline-none'
       }
       data-image-link-popover="true"
       data-editor-popover="true"
@@ -260,16 +261,23 @@ export function ImageLinkPopover({
             {title}
           </span>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={`Close ${title.toLowerCase()}`}
-          onClick={onClose}
-          className="rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label={`Close ${title.toLowerCase()}`}
+                onClick={onClose}
+                className="rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" />
+              </Button>
+            }
+          />
+          <TooltipContent>Close</TooltipContent>
+        </Tooltip>
       </div>
 
       {/* Currently linked item indicator card */}
@@ -291,17 +299,23 @@ export function ImageLinkPopover({
             ) : null}
           </div>
           {onRemove ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label="Unlink"
-              title="Unlink"
-              onClick={handleUnlink}
-              className="size-6 shrink-0 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-            >
-              <HugeiconsIcon icon={LinkOffIcon} strokeWidth={2} className="size-3.5" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Unlink"
+                    onClick={handleUnlink}
+                    className="size-6 shrink-0 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <HugeiconsIcon icon={LinkOffIcon} strokeWidth={2} className="size-3.5" />
+                  </Button>
+                }
+              />
+              <TooltipContent>Unlink</TooltipContent>
+            </Tooltip>
           ) : null}
         </div>
       ) : null}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MobileBottomSheet } from './MobileBottomSheet'
 
@@ -54,5 +54,75 @@ describe('MobileBottomSheet', () => {
     const container = bodyText.closest('div')
     expect(container).toHaveClass('pb-3')
     expect(container).not.toHaveClass('pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]')
+  })
+
+  it('renders bottom sheets at full width without a blurred backdrop', () => {
+    render(
+      <MobileBottomSheet
+        isOpen
+        trigger={<span>Open Sheet</span>}
+        triggerLabel="Open Sheet"
+        title="Full-width Sheet"
+      >
+        <p>Full-width sheet content</p>
+      </MobileBottomSheet>,
+    )
+
+    const sheet = document.querySelector('[data-slot="sheet-content"]')
+    const backdrop = document.querySelector('[data-slot="sheet-overlay"]')
+
+    expect(sheet).toHaveClass('data-[side=bottom]:w-full')
+    expect(sheet).toHaveClass('data-[side=bottom]:max-w-none')
+    expect(sheet).toHaveClass('data-[side=bottom]:data-starting-style:translate-y-full')
+    expect(sheet).toHaveClass('data-[side=bottom]:data-ending-style:translate-y-full')
+    expect(backdrop).not.toHaveClass('backdrop-blur-xs')
+  })
+
+  it('closes the sheet when dragged down past the dismissal threshold', () => {
+    const onOpenChange = vi.fn()
+    render(
+      <MobileBottomSheet
+        isOpen
+        onOpenChange={onOpenChange}
+        trigger={<span>Open Sheet</span>}
+        triggerLabel="Open Sheet"
+        title="Dismissible Sheet"
+      >
+        <p>Dismissible sheet content</p>
+      </MobileBottomSheet>,
+    )
+
+    const dragHandle = document.querySelector<HTMLElement>('[data-drag-handle]')
+    if (!dragHandle) throw new Error('Expected the bottom sheet drag handle')
+
+    fireEvent.touchStart(dragHandle, { touches: [{ clientY: 100 }] })
+    fireEvent.touchMove(dragHandle, { touches: [{ clientY: 180 }] })
+    fireEvent.touchEnd(dragHandle, { changedTouches: [{ clientY: 180 }] })
+
+    expect(onOpenChange.mock.calls[0]?.[0]).toBe(false)
+  })
+
+  it('returns to its starting position when a downward drag is too short to dismiss', () => {
+    const onOpenChange = vi.fn()
+    render(
+      <MobileBottomSheet
+        isOpen
+        onOpenChange={onOpenChange}
+        trigger={<span>Open Sheet</span>}
+        triggerLabel="Open Sheet"
+        title="Undismissed Sheet"
+      >
+        <p>Undismissed sheet content</p>
+      </MobileBottomSheet>,
+    )
+
+    const dragHandle = document.querySelector<HTMLElement>('[data-drag-handle]')
+    if (!dragHandle) throw new Error('Expected the bottom sheet drag handle')
+
+    fireEvent.touchStart(dragHandle, { touches: [{ clientY: 100 }] })
+    fireEvent.touchMove(dragHandle, { touches: [{ clientY: 140 }] })
+    fireEvent.touchEnd(dragHandle, { changedTouches: [{ clientY: 140 }] })
+
+    expect(onOpenChange).not.toHaveBeenCalledWith(false)
   })
 })

@@ -188,7 +188,7 @@ describe('SearchPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete file Archive note' }))
 
     expect(fileRepository.delete).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toHaveTextContent('Move "Archive note" to Trash?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Move "Archive note" to Trash?')
     fireEvent.click(screen.getByRole('button', { name: 'Move to Trash' }))
 
     await waitFor(() => expect(fileRepository.delete).toHaveBeenCalledWith('file-1'))
@@ -205,7 +205,7 @@ describe('SearchPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete folder Archive' }))
 
     expect(folderRepository.delete).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toHaveTextContent('Move "Archive" to Trash?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Move "Archive" to Trash?')
     fireEvent.click(screen.getByRole('button', { name: 'Move to Trash' }))
 
     await waitFor(() => expect(folderRepository.delete).toHaveBeenCalledWith('folder-1'))

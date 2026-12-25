@@ -1,5 +1,5 @@
-import { ArrowDownIcon, ClipboardDocumentIcon, DocumentDuplicateIcon, PlusIcon, ViewColumnsIcon } from '@heroicons/react/24/outline'
-import { Delete02Icon } from '@hugeicons/core-free-icons'
+import { PlusIcon } from '@heroicons/react/24/outline'
+import { ArrowDown01Icon, Copy01Icon, CopyIcon, Delete02Icon, Layout2ColumnIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import type { Editor } from '@tiptap/react'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useHoverBlockControlsAvailable } from '../../hooks/useHoverBlockControls'
 import { Button } from '../ui/button'
+import { IconWrapper } from '../ui/icon-wrapper'
 import { BlockCommandMenu } from './SlashCommandMenu'
 import { commandMenuTop, type SlashCommand } from './slashCommands'
 import { safeSelectionForBlock } from './blockConversion'
@@ -777,7 +778,7 @@ function EditorBlockControlsInner({ editor, onInsertBlock }: { editor: Editor; o
           ref={insertMenuRef}
           data-block-insert-menu="true"
           data-editor-popover="true"
-          className="fixed z-50 max-h-[min(22rem,calc(100dvh-1rem))] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-[8px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1 shadow-[0_16px_40px_rgba(0,0,0,0.14)]"
+          className="fixed z-50 max-h-[min(22rem,calc(100dvh-1rem))] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)]"
           style={{ top: insertMenuTop, left: insertMenuLeft, maxHeight: insertMenuMaxHeight }}
           data-command-menu-scroller="true"
         >
@@ -796,7 +797,7 @@ function EditorBlockControlsInner({ editor, onInsertBlock }: { editor: Editor; o
           ref={actionsMenuRef}
           data-block-actions-menu="true"
           data-editor-popover="true"
-          className="fixed z-50 w-44 overflow-y-auto rounded-[8px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1 shadow-[0_16px_40px_rgba(0,0,0,0.14)]"
+          className="fixed z-50 min-w-48 overflow-y-auto rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)]"
           style={{ top: actionsMenuTop, left: actionsMenuLeft, maxHeight: `${actionsMenuMaxHeight}px` }}
           role="menu"
           aria-label="Block actions"
@@ -814,10 +815,12 @@ function EditorBlockControlsInner({ editor, onInsertBlock }: { editor: Editor; o
                     setTarget(parentColumnsTarget)
                     setIsActionsOpen(false)
                   }}
-                  className="flex min-h-10 w-full items-center gap-2 rounded-[7px] px-3 text-left text-sm hover:bg-[var(--app-subtle)]"
+                  className="flex w-full cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] active:bg-[var(--token-colors-background-muted)]"
                 >
-                  <ViewColumnsIcon aria-hidden="true" className="size-4" />
-                  Select columns
+                  <IconWrapper size="20" className="shrink-0">
+                    <HugeiconsIcon icon={Layout2ColumnIcon} strokeWidth={1.75} aria-hidden="true" />
+                  </IconWrapper>
+                  <span className="min-w-0 flex-1 truncate">Select columns</span>
                 </button>
                 <button
                   type="button"
@@ -835,10 +838,12 @@ function EditorBlockControlsInner({ editor, onInsertBlock }: { editor: Editor; o
                     }
                     setIsActionsOpen(false)
                   }}
-                  className="flex min-h-10 w-full items-center gap-2 rounded-[7px] px-3 text-left text-sm hover:bg-[var(--app-subtle)]"
+                  className="flex w-full cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] active:bg-[var(--token-colors-background-muted)]"
                 >
-                  <ArrowDownIcon aria-hidden="true" className="size-4" />
-                  Insert below columns
+                  <IconWrapper size="20" className="shrink-0">
+                    <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={1.75} aria-hidden="true" />
+                  </IconWrapper>
+                  <span className="min-w-0 flex-1 truncate">Insert below columns</span>
                 </button>
                 <button
                   type="button"
@@ -848,11 +853,14 @@ function EditorBlockControlsInner({ editor, onInsertBlock }: { editor: Editor; o
                     setIsActionsOpen(false)
                     setTarget(null)
                   }}
-                  className="flex min-h-10 w-full items-center gap-2 rounded-[7px] px-3 text-left text-sm text-red-600 hover:bg-red-50"
+                  className="flex w-full cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-feedback-destructive-foreground)] outline-hidden select-none hover:bg-[var(--token-colors-background-destructive-surface)] focus:bg-[var(--token-colors-background-destructive-surface)]"
                 >
-                  <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} className="size-4" />
-                  Delete column
+                  <IconWrapper size="20" className="shrink-0">
+                    <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.75} aria-hidden="true" />
+                  </IconWrapper>
+                  <span className="min-w-0 flex-1 truncate">Delete column</span>
                 </button>
+                <div role="separator" className="my-[var(--token-dimension-spacing-4)] -mx-[var(--token-dimension-spacing-4)] h-px bg-[var(--token-colors-border-subtle)]" />
               </>
             )
           })()}
@@ -873,15 +881,48 @@ function EditorBlockControlsInner({ editor, onInsertBlock }: { editor: Editor; o
                 }
                 setIsActionsOpen(false)
               }}
-              className="flex min-h-10 w-full items-center gap-2 rounded-[7px] px-3 text-left text-sm hover:bg-[var(--app-subtle)]"
+              className="flex w-full cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] active:bg-[var(--token-colors-background-muted)]"
             >
-              <ArrowDownIcon aria-hidden="true" className="size-4" />
-              Insert below columns
+              <IconWrapper size="20" className="shrink-0">
+                <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={1.75} aria-hidden="true" />
+              </IconWrapper>
+              <span className="min-w-0 flex-1 truncate">Insert below columns</span>
             </button>
           ) : null}
-          <button type="button" role="menuitem" onClick={() => { void copyTarget(validTarget); setIsActionsOpen(false) }} className="flex min-h-10 w-full items-center gap-2 rounded-[7px] px-3 text-left text-sm hover:bg-[var(--app-subtle)]"><ClipboardDocumentIcon aria-hidden="true" className="size-4" />Copy</button>
-          <button type="button" role="menuitem" onClick={() => { duplicateTarget(editor, validTarget); setIsActionsOpen(false) }} className="flex min-h-10 w-full items-center gap-2 rounded-[7px] px-3 text-left text-sm hover:bg-[var(--app-subtle)]"><DocumentDuplicateIcon aria-hidden="true" className="size-4" />Duplicate</button>
-          <button type="button" role="menuitem" onClick={() => { setIsActionsOpen(false); setTarget(null); setDragState(null); deleteTarget(editor, validTarget); }} className="flex min-h-10 w-full items-center gap-2 rounded-[7px] px-3 text-left text-sm text-red-600 hover:bg-red-50"><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} className="size-4" />Delete</button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => { void copyTarget(validTarget); setIsActionsOpen(false) }}
+            className="flex w-full cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] active:bg-[var(--token-colors-background-muted)]"
+          >
+            <IconWrapper size="20" className="shrink-0">
+              <HugeiconsIcon icon={CopyIcon} strokeWidth={1.75} aria-hidden="true" />
+            </IconWrapper>
+            <span className="min-w-0 flex-1 truncate">Copy</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => { duplicateTarget(editor, validTarget); setIsActionsOpen(false) }}
+            className="flex w-full cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-colors-foreground-primary)] outline-hidden select-none hover:bg-[var(--token-colors-background-subtle)] focus:bg-[var(--token-colors-background-subtle)] active:bg-[var(--token-colors-background-muted)]"
+          >
+            <IconWrapper size="20" className="shrink-0">
+              <HugeiconsIcon icon={Copy01Icon} strokeWidth={1.75} aria-hidden="true" />
+            </IconWrapper>
+            <span className="min-w-0 flex-1 truncate">Duplicate</span>
+          </button>
+          <div role="separator" className="my-[var(--token-dimension-spacing-4)] -mx-[var(--token-dimension-spacing-4)] h-px bg-[var(--token-colors-border-subtle)]" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => { setIsActionsOpen(false); setTarget(null); setDragState(null); deleteTarget(editor, validTarget); }}
+            className="flex w-full cursor-default items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] text-[var(--token-feedback-destructive-foreground)] outline-hidden select-none hover:bg-[var(--token-colors-background-destructive-surface)] focus:bg-[var(--token-colors-background-destructive-surface)]"
+          >
+            <IconWrapper size="20" className="shrink-0">
+              <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.75} aria-hidden="true" />
+            </IconWrapper>
+            <span className="min-w-0 flex-1 truncate">Delete</span>
+          </button>
         </div>
       ) : null}
         </>
