@@ -3,6 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 
 import { cn } from '../../lib/utils'
 import type { EditorSaveStatus } from '../../types/files'
+import { Badge } from '../ui/badge'
 
 type EditorStatusWorkspace = 'local' | 'drive'
 
@@ -41,39 +42,45 @@ export function EditorStatus({
 
   if (status === 'failed' && onRetry) {
     return (
-      <span
+      <Badge
+        variant="destructive"
+        emphasis="subtle"
+        size="md"
         role="status"
         aria-live="polite"
         aria-label={`Editor status: ${label}`}
-        className="inline-flex h-7 shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
+        leadingIcon={<HugeiconsIcon icon={CloudCheckIcon} strokeWidth={2} />}
       >
-        <HugeiconsIcon icon={CloudCheckIcon} strokeWidth={2} className="size-4 text-destructive" />
         <span className="hidden md:inline">{label}</span>
         <span className="hidden md:inline" aria-hidden="true">·</span>
         <button
           type="button"
           onClick={onRetry}
-          className="font-medium text-foreground underline-offset-4 hover:underline"
+          className="font-medium underline-offset-4 hover:underline"
         >
           Retry
         </button>
-      </span>
+      </Badge>
     )
   }
 
   return (
-    <div
+    <Badge
+      variant="ghost"
+      emphasis="subtle"
+      size="md"
       role="status"
       aria-live="polite"
       aria-label={`Editor status: ${label}`}
-      className="flex h-7 shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
+      leadingIcon={
+        <HugeiconsIcon
+          icon={isSaving ? Loading03Icon : CloudCheckIcon}
+          strokeWidth={2}
+          className={cn(isSaving && 'animate-spin')}
+        />
+      }
     >
-      <HugeiconsIcon
-        icon={isSaving ? Loading03Icon : CloudCheckIcon}
-        strokeWidth={2}
-        className={cn('size-4', isSaving && 'animate-spin')}
-      />
       <span className="hidden md:inline">{label}</span>
-    </div>
+    </Badge>
   )
 }

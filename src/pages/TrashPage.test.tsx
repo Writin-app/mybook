@@ -89,7 +89,7 @@ describe('TrashPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete permanently Old notes' }))
 
     expect(fileRepository.permanentlyDelete).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toHaveTextContent('Delete "Old notes" permanently?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Delete "Old notes" permanently?')
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }))
 
@@ -179,8 +179,8 @@ describe('TrashPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete permanently Projects' }))
 
     expect(folderRepository.permanentlyDelete).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toHaveTextContent('Delete "Projects" permanently?')
-    expect(screen.getByRole('dialog')).toHaveTextContent('This folder will be permanently deleted')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Delete "Projects" permanently?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('This folder will be permanently deleted')
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }))
 

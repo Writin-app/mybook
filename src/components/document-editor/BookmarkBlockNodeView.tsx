@@ -6,6 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 
 import { getBookmarkMetadata } from '../../services/bookmarkMetadata'
 import { Button } from '../ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { Card, CardAction, CardContent } from '../ui/card'
 import { copyBookmarkToClipboard } from './bookmarkClipboard'
 import { LinkBlockActions } from './LinkBlockActions'
@@ -81,30 +82,42 @@ export function BookmarkBlockNodeView({ editor, getPos, node, selected, updateAt
         </CardContent>
         <CardAction className="mybook-link-card-action-slot">
           <span className="mybook-desktop-only-action">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="mybook-image-toolbar-button"
-              aria-label={copied ? 'Copied' : 'Copy block'}
-              title={copied ? 'Copied' : 'Copy block'}
-              onClick={handleCopy}
-            >
-              <HugeiconsIcon icon={copied ? Tick02Icon : CopyIcon} strokeWidth={2} className="size-4" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="mybook-image-toolbar-button"
+                    aria-label={copied ? 'Copied' : 'Copy block'}
+                    onClick={handleCopy}
+                  >
+                    <HugeiconsIcon icon={copied ? Tick02Icon : CopyIcon} strokeWidth={2} className="size-4" />
+                  </Button>
+                }
+              />
+              <TooltipContent>{copied ? 'Copied' : 'Copy block'}</TooltipContent>
+            </Tooltip>
           </span>
           <span className="mybook-desktop-only-action">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="mybook-image-toolbar-button"
-              aria-label="Duplicate"
-              title="Duplicate"
-              onClick={handleDuplicate}
-            >
-              <HugeiconsIcon icon={Copy02Icon} strokeWidth={2} className="size-4" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="mybook-image-toolbar-button"
+                    aria-label="Duplicate"
+                    onClick={handleDuplicate}
+                  >
+                    <HugeiconsIcon icon={Copy02Icon} strokeWidth={2} className="size-4" />
+                  </Button>
+                }
+              />
+              <TooltipContent>Duplicate</TooltipContent>
+            </Tooltip>
           </span>
           <LinkBlockActions
             editor={editor}

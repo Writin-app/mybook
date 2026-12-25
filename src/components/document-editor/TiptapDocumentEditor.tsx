@@ -1,9 +1,33 @@
 import { pastedEmbed } from './embedClipboard'
 import { pastedBookmark } from './bookmarkClipboard'
-import { ArrowLeft01Icon, ArrowReloadHorizontalIcon, ArrowRight01Icon, CopyLinkIcon, Edit02Icon, Tick02Icon, Unlink02Icon } from '@hugeicons/core-free-icons'
+import {
+  ArrowLeft01Icon,
+  ArrowReloadHorizontalIcon,
+  ArrowRight01Icon,
+  Copy01Icon,
+  Copy02Icon,
+  CopyIcon,
+  CopyLinkIcon,
+  Delete02Icon,
+  Doc01Icon,
+  Edit02Icon,
+  Eraser01Icon,
+  FileExportIcon,
+  FileImportIcon,
+  FitToScreenIcon,
+  FolderMoveInIcon,
+  Pdf01Icon,
+  PrinterIcon,
+  Redo03Icon,
+  Search01Icon,
+  SearchReplaceIcon,
+  Tick02Icon,
+  Undo03Icon,
+  Unlink02Icon,
+} from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Dropdown } from '../ui/compat-dropdown'
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '../ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '../ui/dropdown-menu'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../ui/sheet'
 import { TableKit } from '@tiptap/extension-table'
 import TaskItem from '@tiptap/extension-task-item'
@@ -23,6 +47,7 @@ import { appFileName, cleanName, fileRepository, folderRepository, nextFileName,
 import { db } from '../../database/db'
 import { ExclamationCircleIcon } from '@heroicons/react/20/solid'
 import { isLocalWorkspace } from '../../stores/useWorkspaceStore'
+import { Slider } from '../ui/slider'
 import { Switch } from '../ui/switch'
 import { useAutosave } from '../../hooks/useAutosave'
 import { SyncConflictBanner } from './SyncConflictBanner'
@@ -99,6 +124,9 @@ import { convertRtfToHtml, documentImportTitle, isSupportedDocumentImport, norma
 import { deletedToast } from '../../utils/deleteToast'
 import { toast } from '../ui/toast'
 import { Button } from '../ui/button'
+import { IconWrapper } from '../ui/icon-wrapper'
+import { Kbd } from '../ui/kbd'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { Input } from '../ui/input'
 import { FindReplaceDialog } from './FindReplaceDialog'
 import { normalizeLinkUrl } from './linkUrl'
@@ -713,7 +741,7 @@ export function DocumentLinkPicker({
       ref={pickerRef}
       role="listbox"
       aria-label="Link to Page options"
-      className="fixed z-50 max-h-[min(22rem,calc(100dvh-1rem))] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-[8px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1 text-foreground shadow-[0_16px_40px_rgba(0,0,0,0.14)] outline-none"
+      className="fixed z-50 max-h-[min(22rem,calc(100dvh-1rem))] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] outline-none"
       data-document-link-picker="true"
       data-editor-popover="true"
       data-command-menu-scroller="true"
@@ -802,7 +830,7 @@ function MentionSuggestionMenu({ menu, isMobile, selectedIndex, onSelectedIndexC
       aria-label="Mention"
       data-mention-menu="true"
       data-editor-popover="true"
-      className="fixed z-50 w-56 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.14)]"
+      className="fixed z-50 w-56 rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)]"
       style={{ top: Math.max(minTop, top), left }}
     >
       <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">Mention</div>
@@ -861,7 +889,7 @@ function PasteAsMenu({
           onClose()
         }
       }}
-      className="fixed z-50 min-w-48 rounded-[8px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1 text-sm shadow-[0_16px_48px_rgba(15,23,42,0.18)]"
+      className="fixed z-50 min-w-48 rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-sm text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)]"
       style={{
         left,
         top,
@@ -999,12 +1027,33 @@ function InlineLinkToolbar({
     >
       {!isEditOpen ? (
         <>
-          <Button type="button" variant="ghost" size="icon-sm" title={copiedLink ? 'Copied' : 'Copy link'} aria-label={copiedLink ? 'Copied' : 'Copy link'} onClick={() => { onAction('copy'); setCopiedLink(true) }}><HugeiconsIcon icon={copiedLink ? Tick02Icon : CopyLinkIcon} strokeWidth={2} className="size-4" /></Button>
-          <Button type="button" variant="ghost" size="icon-sm" title="Edit link" aria-label="Edit link" onClick={() => { setHref(toolbar.href); setText(toolbar.text); setIsEditOpen((open) => !open); setIsChangeOpen(false) }}><HugeiconsIcon icon={Edit02Icon} strokeWidth={2} className="size-4" /></Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={copiedLink ? 'Copied' : 'Copy link'} onClick={() => { onAction('copy'); setCopiedLink(true) }}><HugeiconsIcon icon={copiedLink ? Tick02Icon : CopyLinkIcon} strokeWidth={2} className="size-4" /></Button>
+              }
+            />
+            <TooltipContent>{copiedLink ? 'Copied' : 'Copy link'}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Edit link" onClick={() => { setHref(toolbar.href); setText(toolbar.text); setIsEditOpen((open) => !open); setIsChangeOpen(false) }}><HugeiconsIcon icon={Edit02Icon} strokeWidth={2} className="size-4" /></Button>
+              }
+            />
+            <TooltipContent>Edit link</TooltipContent>
+          </Tooltip>
           <DropdownMenu onOpenChange={setIsChangeOpen}>
-            <DropdownMenuTrigger title="Change to" aria-label="Change link to" className="mybook-inline-link-toolbar-trigger" onClick={() => { setIsChangeOpen(true); setIsEditOpen(false) }}>
-              <HugeiconsIcon icon={ArrowReloadHorizontalIcon} strokeWidth={2} className="size-4" />
-            </DropdownMenuTrigger>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <DropdownMenuTrigger aria-label="Change link to" className="mybook-inline-link-toolbar-trigger" onClick={() => { setIsChangeOpen(true); setIsEditOpen(false) }}>
+                    <HugeiconsIcon icon={ArrowReloadHorizontalIcon} strokeWidth={2} className="size-4" />
+                  </DropdownMenuTrigger>
+                }
+              />
+              <TooltipContent>Change to</TooltipContent>
+            </Tooltip>
             <DropdownMenuContent align="start" className="min-w-40">
               <DropdownMenuItem onClick={() => onAction('bookmark')}>Bookmark</DropdownMenuItem>
               <DropdownMenuItem onClick={() => onAction('mention')}>Mention</DropdownMenuItem>
@@ -1013,7 +1062,14 @@ function InlineLinkToolbar({
               {toolbar.documentTarget ? <DropdownMenuItem onClick={() => onAction('page')}>Link to Page</DropdownMenuItem> : null}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button type="button" variant="ghost" size="icon-sm" title="Remove link" aria-label="Remove link" onClick={() => onAction('remove')}><HugeiconsIcon icon={Unlink02Icon} strokeWidth={2} className="size-4" /></Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove link" onClick={() => onAction('remove')}><HugeiconsIcon icon={Unlink02Icon} strokeWidth={2} className="size-4" /></Button>
+              }
+            />
+            <TooltipContent>Remove link</TooltipContent>
+          </Tooltip>
         </>
       ) : null}
       {isEditOpen ? (
@@ -3751,7 +3807,7 @@ export function TiptapDocumentEditor({ fileId }: { fileId: string }) {
         onLockToggle={() => void setPageLocked(!file.isLocked)}
         moreAction={true}
         moreTriggerRef={moreTriggerRef}
-        moreMenuClassName="min-w-64"
+        moreMenuClassName="min-w-72"
         onMoreOpenChange={(open) => {
           if (!open) setMobileMoreSubmenu('main')
         }}
@@ -3772,94 +3828,223 @@ export function TiptapDocumentEditor({ fileId }: { fileId: string }) {
                 </button>
                 <span className="text-sm font-semibold text-foreground">Export to</span>
               </div>
-              <DropdownMenuItem onClick={() => { void exportPdf(); setMobileMoreSubmenu('main') }}>
+              <DropdownMenuItem
+                leadingIcon={<HugeiconsIcon icon={Pdf01Icon} strokeWidth={1.75} />}
+                onClick={() => { void exportPdf(); setMobileMoreSubmenu('main') }}
+              >
                 PDF (.pdf)
               </DropdownMenuItem>
               <DropdownMenuItem
                 closeOnClick={false}
+                leadingIcon={<HugeiconsIcon icon={Copy02Icon} strokeWidth={1.75} />}
+                trailingContent={
+                  copiedMarkdown ? (
+                    <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-4 text-primary shrink-0" />
+                  ) : null
+                }
                 onSelect={(event) => {
                   event.preventDefault()
                   void copyAsMarkdown()
                 }}
                 onClick={() => void copyAsMarkdown()}
-                className="flex items-center justify-between cursor-pointer"
+                className="cursor-pointer"
               >
-                <span>{copiedMarkdown ? 'Copied' : 'Copy as Markdown'}</span>
-                {copiedMarkdown ? (
-                  <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-4 text-primary shrink-0" />
-                ) : null}
+                {copiedMarkdown ? 'Copied' : 'Copy as Markdown'}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { void exportDocx(true); setMobileMoreSubmenu('main') }}>
+              <DropdownMenuItem
+                leadingIcon={<HugeiconsIcon icon={Doc01Icon} strokeWidth={1.75} />}
+                onClick={() => { void exportDocx(true); setMobileMoreSubmenu('main') }}
+              >
                 Word (.docx)
               </DropdownMenuItem>
             </div>
           ) : (
             <>
-              <DropdownMenuItem closeOnClick={false} onSelect={(event) => event.preventDefault()} onClick={() => setDocumentViewMode(!isFullWidth)} className="hidden md:flex justify-between cursor-pointer">
-                <span>Full width</span><Switch aria-label="Full width" checked={isFullWidth} onClick={(e) => e.stopPropagation()} onCheckedChange={setDocumentViewMode} />
+              <DropdownMenuItem
+                closeOnClick={false}
+                leadingIcon={<HugeiconsIcon icon={FitToScreenIcon} strokeWidth={1.75} />}
+                trailingContent={
+                  <Switch aria-label="Full width" checked={isFullWidth} onClick={(e) => e.stopPropagation()} onCheckedChange={setDocumentViewMode} />
+                }
+                onSelect={(event) => event.preventDefault()}
+                onClick={() => setDocumentViewMode(!isFullWidth)}
+                className="hidden md:flex cursor-pointer"
+              >
+                Full width
               </DropdownMenuItem>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger className="hidden md:flex">Zoom</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  {[75, 100, 125, 150].map((level) => <DropdownMenuCheckboxItem key={level} checked={zoom === level} onCheckedChange={() => setZoom(level)}>{level}%</DropdownMenuCheckboxItem>)}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
+              <DropdownMenuItem
+                closeOnClick={false}
+                onSelect={(event) => event.preventDefault()}
+                className="hidden md:flex items-center gap-2 cursor-default focus:bg-transparent"
+              >
+                <IconWrapper size="20" className="shrink-0">
+                  <HugeiconsIcon icon={Search01Icon} strokeWidth={1.75} />
+                </IconWrapper>
+                <span className="shrink-0">Zoom</span>
+                <Slider
+                  size="sm"
+                  aria-label="Zoom"
+                  min={75}
+                  max={150}
+                  step={5}
+                  value={[zoom]}
+                  showValueTooltip={false}
+                  onValueChange={(next) => setZoom(Array.isArray(next) ? (next[0] ?? 100) : next)}
+                  className="flex-1"
+                />
+                <div className="flex shrink-0 items-center gap-1">
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label="Reset zoom to 100%"
+                          disabled={zoom === 100}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setZoom(100)
+                          }}
+                        >
+                          <HugeiconsIcon icon={ArrowReloadHorizontalIcon} strokeWidth={1.75} className="size-3.5" />
+                        </Button>
+                      }
+                    />
+                    <TooltipContent>Reset to 100%</TooltipContent>
+                  </Tooltip>
+                  <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">{zoom}%</span>
+                </div>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem disabled={isPageLocked} onClick={() => setIsFindReplaceOpen(true)}>
-                <span>Find and replace</span>
-                <kbd className="ml-auto hidden text-xs text-muted-foreground md:inline">{findShortcut}</kbd>
+              <DropdownMenuItem
+                disabled={isPageLocked}
+                leadingIcon={<HugeiconsIcon icon={SearchReplaceIcon} strokeWidth={1.75} />}
+                trailingContent={<Kbd className="hidden px-1.5 md:inline-flex group-data-disabled/dropdown-menu-item:opacity-50">{findShortcut}</Kbd>}
+                onClick={() => setIsFindReplaceOpen(true)}
+              >
+                Find and replace
               </DropdownMenuItem>
               <DropdownMenuSeparator className="hidden md:block" />
-              <DropdownMenuItem onClick={() => void duplicateDocument()}><span>Duplicate</span><kbd className="ml-auto hidden text-xs text-muted-foreground md:inline">{duplicateShortcut}</kbd></DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void copyDocumentContent()}>Copy content</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setIsMoveToOpen(true)}>
-                <span>Move…</span><kbd className="ml-auto hidden text-xs text-muted-foreground md:inline">{moveShortcut}</kbd>
+              <DropdownMenuItem
+                leadingIcon={<HugeiconsIcon icon={Copy01Icon} strokeWidth={1.75} />}
+                trailingContent={<Kbd className="hidden px-1.5 md:inline-flex group-data-disabled/dropdown-menu-item:opacity-50">{duplicateShortcut}</Kbd>}
+                onClick={() => void duplicateDocument()}
+              >
+                Duplicate
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                leadingIcon={<HugeiconsIcon icon={CopyIcon} strokeWidth={1.75} />}
+                onClick={() => void copyDocumentContent()}
+              >
+                Copy content
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                leadingIcon={<HugeiconsIcon icon={FolderMoveInIcon} strokeWidth={1.75} />}
+                trailingContent={<Kbd className="hidden px-1.5 md:inline-flex group-data-disabled/dropdown-menu-item:opacity-50">{moveShortcut}</Kbd>}
+                onClick={() => setIsMoveToOpen(true)}
+              >
+                Move…
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem disabled={isPageLocked || !editor.can().chain().focus().undo().run()} onClick={() => editor.chain().focus().undo().run()}><span>Undo</span><kbd className="ml-auto hidden text-xs text-muted-foreground md:inline">{undoShortcut}</kbd></DropdownMenuItem>
-              <DropdownMenuItem disabled={isPageLocked || !editor.can().chain().focus().redo().run()} onClick={() => editor.chain().focus().redo().run()}><span>Redo</span><kbd className="ml-auto hidden text-xs text-muted-foreground md:inline">{redoShortcut}</kbd></DropdownMenuItem>
-              <DropdownMenuItem disabled={isPageLocked} onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}>Clear formatting</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handlePrint}>
-                <span>Print</span>
-                <kbd className="ml-auto hidden text-xs text-muted-foreground md:inline">{printShortcut}</kbd>
+              <DropdownMenuItem
+                disabled={isPageLocked || !editor.can().chain().focus().undo().run()}
+                leadingIcon={<HugeiconsIcon icon={Undo03Icon} strokeWidth={1.75} />}
+                trailingContent={<Kbd className="hidden px-1.5 md:inline-flex group-data-disabled/dropdown-menu-item:opacity-50">{undoShortcut}</Kbd>}
+                onClick={() => editor.chain().focus().undo().run()}
+              >
+                Undo
               </DropdownMenuItem>
-              <DropdownMenuItem disabled={isPageLocked} onClick={() => importInputRef.current?.click()}>Import document</DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={isPageLocked || !editor.can().chain().focus().redo().run()}
+                leadingIcon={<HugeiconsIcon icon={Redo03Icon} strokeWidth={1.75} />}
+                trailingContent={<Kbd className="hidden px-1.5 md:inline-flex group-data-disabled/dropdown-menu-item:opacity-50">{redoShortcut}</Kbd>}
+                onClick={() => editor.chain().focus().redo().run()}
+              >
+                Redo
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={isPageLocked}
+                leadingIcon={<HugeiconsIcon icon={Eraser01Icon} strokeWidth={1.75} />}
+                onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
+              >
+                Clear formatting
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                leadingIcon={<HugeiconsIcon icon={PrinterIcon} strokeWidth={1.75} />}
+                trailingContent={<Kbd className="hidden px-1.5 md:inline-flex group-data-disabled/dropdown-menu-item:opacity-50">{printShortcut}</Kbd>}
+                onClick={handlePrint}
+              >
+                Print
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={isPageLocked}
+                leadingIcon={<HugeiconsIcon icon={FileImportIcon} strokeWidth={1.75} />}
+                onClick={() => importInputRef.current?.click()}
+              >
+                Import document
+              </DropdownMenuItem>
               <DropdownMenuSub>
-                <DropdownMenuSubTrigger className="hidden md:flex">Export to</DropdownMenuSubTrigger>
+                <DropdownMenuSubTrigger
+                  leadingIcon={<HugeiconsIcon icon={FileExportIcon} strokeWidth={1.75} />}
+                  className="hidden md:flex"
+                >
+                  Export to
+                </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  <DropdownMenuItem onClick={() => void exportPdf()}>PDF (.pdf)</DropdownMenuItem>
+                  <DropdownMenuItem
+                    leadingIcon={<HugeiconsIcon icon={Pdf01Icon} strokeWidth={1.75} />}
+                    onClick={() => void exportPdf()}
+                  >
+                    PDF (.pdf)
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     closeOnClick={false}
+                    leadingIcon={<HugeiconsIcon icon={Copy02Icon} strokeWidth={1.75} />}
+                    trailingContent={
+                      copiedMarkdown ? (
+                        <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-4 text-primary shrink-0" />
+                      ) : null
+                    }
                     onSelect={(event) => {
                       event.preventDefault()
                       void copyAsMarkdown()
                     }}
                     onClick={() => void copyAsMarkdown()}
-                    className="flex items-center justify-between cursor-pointer"
+                    className="cursor-pointer"
                   >
-                    <span>{copiedMarkdown ? 'Copied' : 'Copy as Markdown'}</span>
-                    {copiedMarkdown ? (
-                      <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-4 text-primary shrink-0" />
-                    ) : null}
+                    {copiedMarkdown ? 'Copied' : 'Copy as Markdown'}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => void exportDocx(true)}>Word (.docx)</DropdownMenuItem>
+                  <DropdownMenuItem
+                    leadingIcon={<HugeiconsIcon icon={Doc01Icon} strokeWidth={1.75} />}
+                    onClick={() => void exportDocx(true)}
+                  >
+                    Word (.docx)
+                  </DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
               <DropdownMenuItem
                 closeOnClick={false}
+                leadingIcon={<HugeiconsIcon icon={FileExportIcon} strokeWidth={1.75} />}
+                trailingContent={<HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-4 text-muted-foreground" />}
                 onSelect={(event) => {
                   event.preventDefault()
                   setMobileMoreSubmenu('export')
                 }}
                 onClick={() => setMobileMoreSubmenu('export')}
-                className="flex justify-between md:hidden cursor-pointer"
+                className="md:hidden cursor-pointer"
               >
-                <span>Export to</span>
-                <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-4 text-muted-foreground" />
+                Export to
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={() => setIsDeleteDialogOpen(true)}>Delete</DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                leadingIcon={<HugeiconsIcon icon={Delete02Icon} strokeWidth={1.75} />}
+                onClick={() => setIsDeleteDialogOpen(true)}
+              >
+                Delete
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               {file.workspaceType === 'local' || file.syncStatus === 'local' ? <div className="px-2 py-1.5 text-xs text-muted-foreground">Local</div> : <div className="flex items-center justify-between px-2 py-1.5 text-xs text-muted-foreground"><span>{file.syncStatus === 'backing-up' ? 'Syncing…' : file.syncStatus === 'backed-up' ? 'Synced with cloud' : file.syncStatus === 'failed' ? 'Sync failed' : file.syncStatus === 'offline' ? 'Offline · saved locally' : 'Waiting to sync'}</span><button type="button" aria-label="Sync now" title="Sync now" disabled={file.syncStatus === 'backing-up'} onClick={() => void backupNow()} className="rounded p-1 text-foreground hover:bg-accent disabled:opacity-50"><ArrowPathIcon className={`size-4 ${file.syncStatus === 'backing-up' ? 'animate-spin' : ''}`} /></button></div>}
               <div className="px-2 pb-1 text-xs text-muted-foreground">

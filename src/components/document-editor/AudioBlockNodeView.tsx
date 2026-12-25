@@ -37,6 +37,7 @@ import {
 } from 'react'
 
 import { Button } from '../ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { Card } from '../ui/card'
 import {
   DropdownMenu,
@@ -422,56 +423,74 @@ export function AudioBlockNodeView({
           >
             {/* Desktop Only: 1. Replace Audio Button */}
             <div className="mybook-desktop-only-action">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Replace audio"
-                title="Replace audio"
-                onClick={handleOpenReplace}
-                className="mybook-image-toolbar-button"
-              >
-                <HugeiconsIcon icon={ReloadIcon} strokeWidth={2} className="size-4" />
-              </Button>
-            </div>
-
-            {/* Desktop Only: 2. Copy Audio Block */}
-            <div className="mybook-desktop-only-action">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={copied ? 'Copied' : 'Copy block'}
-                title={copied ? 'Copied' : 'Copy block'}
-                onClick={handleCopy}
-                className="mybook-image-toolbar-button"
-              >
-                {copied ? (
-                  <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-4 text-primary" />
-                ) : (
-                  <HugeiconsIcon icon={CopyIcon} strokeWidth={2} className="size-4" />
-                )}
-              </Button>
-            </div>
-
-            {/* Desktop Only: 3. Align Dropdown */}
-            <div className="mybook-desktop-only-action">
-              <DropdownMenu open={isAlignOpen} onOpenChange={setIsAlignOpen}>
-                <DropdownMenuTrigger
+              <Tooltip>
+                <TooltipTrigger
                   render={
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      aria-label="Align audio"
-                      title="Align audio"
+                      aria-label="Replace audio"
+                      onClick={handleOpenReplace}
                       className="mybook-image-toolbar-button"
-                    />
+                    >
+                      <HugeiconsIcon icon={ReloadIcon} strokeWidth={2} className="size-4" />
+                    </Button>
                   }
-                >
-                  <HugeiconsIcon icon={alignIcon} strokeWidth={2} className="size-4" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="center" sideOffset={6} className="min-w-36 rounded-xl p-1.5 shadow-lg">
+                />
+                <TooltipContent>Replace audio</TooltipContent>
+              </Tooltip>
+            </div>
+
+            {/* Desktop Only: 2. Copy Audio Block */}
+            <div className="mybook-desktop-only-action">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={copied ? 'Copied' : 'Copy block'}
+                      onClick={handleCopy}
+                      className="mybook-image-toolbar-button"
+                    >
+                      {copied ? (
+                        <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-4 text-primary" />
+                      ) : (
+                        <HugeiconsIcon icon={CopyIcon} strokeWidth={2} className="size-4" />
+                      )}
+                    </Button>
+                  }
+                />
+                <TooltipContent>{copied ? 'Copied' : 'Copy block'}</TooltipContent>
+              </Tooltip>
+            </div>
+
+            {/* Desktop Only: 3. Align Dropdown */}
+            <div className="mybook-desktop-only-action">
+              <DropdownMenu open={isAlignOpen} onOpenChange={setIsAlignOpen}>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Align audio"
+                            className="mybook-image-toolbar-button"
+                          />
+                        }
+                      >
+                        <HugeiconsIcon icon={alignIcon} strokeWidth={2} className="size-4" />
+                      </DropdownMenuTrigger>
+                    }
+                  />
+                  <TooltipContent>Align audio</TooltipContent>
+                </Tooltip>
+                <DropdownMenuContent align="center" sideOffset={6} className="min-w-36">
                   <DropdownMenuItem
                     onClick={() => {
                       updateAttributes({ align: 'left' })
@@ -511,40 +530,52 @@ export function AudioBlockNodeView({
 
             {/* Desktop Only: 4. Duplicate Button */}
             <div className="mybook-desktop-only-action">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Duplicate audio"
-                title="Duplicate"
-                onClick={handleDuplicate}
-                className="mybook-image-toolbar-button"
-              >
-                <HugeiconsIcon icon={Copy02Icon} strokeWidth={2} className="size-4" />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Duplicate audio"
+                      onClick={handleDuplicate}
+                      className="mybook-image-toolbar-button"
+                    >
+                      <HugeiconsIcon icon={Copy02Icon} strokeWidth={2} className="size-4" />
+                    </Button>
+                  }
+                />
+                <TooltipContent>Duplicate</TooltipContent>
+              </Tooltip>
             </div>
 
             {/* 5. More Dropdown / Mobile Bottom Sheet */}
             <DropdownMenu open={isMoreOpen} onOpenChange={setIsMoreOpen}>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="More audio options"
-                    title="More options"
-                    className="mybook-image-toolbar-button"
-                  />
-                }
-              >
-                <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4" />
-              </DropdownMenuTrigger>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="More audio options"
+                          className="mybook-image-toolbar-button"
+                        />
+                      }
+                    >
+                      <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4" />
+                    </DropdownMenuTrigger>
+                  }
+                />
+                <TooltipContent>More options</TooltipContent>
+              </Tooltip>
               <DropdownMenuContent
                 bottomSheet={isTouch}
                 align="end"
                 sideOffset={6}
-                className="min-w-56 rounded-xl p-1.5 shadow-lg"
+                className="min-w-56"
               >
                 {/* On mobile/touch, expose Replace, Copy, and Alignment */}
                 {isTouch ? (

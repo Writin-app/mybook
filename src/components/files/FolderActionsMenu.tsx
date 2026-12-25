@@ -1,4 +1,4 @@
-import { Delete02Icon, Edit02Icon, FolderMoveToIcon, MoreHorizontalIcon, PaintBoardIcon } from '@hugeicons/core-free-icons'
+import { Delete02Icon, Edit02Icon, FolderMoveInIcon, MoreHorizontalIcon, PaintBoardIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useState } from 'react'
 import { useIsMobile } from '../../hooks/use-mobile'
@@ -96,7 +96,7 @@ export function FolderMenuItems({
       </DropdownMenuItem>
       {canMove ? (
         <DropdownMenuItem
-          leadingIcon={<HugeiconsIcon icon={FolderMoveToIcon} strokeWidth={1.75} className="size-4" />}
+          leadingIcon={<HugeiconsIcon icon={FolderMoveInIcon} strokeWidth={1.75} className="size-4" />}
           onClick={onMove}
         >
           Move…

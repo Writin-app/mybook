@@ -20,6 +20,7 @@ import type { TransformationEngine } from '../../features/writing-assistant/cont
 import { SelectionAiPopover } from '../../features/writing-assistant/SelectionAiPopover'
 import { ENABLE_AI_WRITING_ASSISTANT } from '../../config/features'
 import { BlockCommandMenu } from './SlashCommandMenu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { tableColors } from './extensions/TableCellStyles'
 import { filterSlashCommands, type SlashCommand } from './slashCommands'
 import {
@@ -42,17 +43,23 @@ const textColors = [
 
 function ToolButton({ label, active, children, onClick }: { label: string; active?: boolean; children: React.ReactNode; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      aria-pressed={active}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onClick}
-      className={`flex size-7 shrink-0 items-center justify-center rounded-[6px] text-foreground transition hover:bg-[var(--app-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${active ? 'bg-[var(--app-subtle)]' : ''}`}
-    >
-      {children}
-    </button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-label={label}
+            aria-pressed={active}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={onClick}
+            className={`flex size-7 shrink-0 items-center justify-center rounded-[6px] text-foreground transition hover:bg-[var(--app-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${active ? 'bg-[var(--app-subtle)]' : ''}`}
+          >
+            {children}
+          </button>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -270,7 +277,7 @@ export function SelectionFormattingToolbar({
       className={
         aiActive
           ? 'fixed z-50 pointer-events-none'
-          : 'fixed z-50 hidden md:flex h-9 items-center gap-0.5 rounded-[8px] bg-[var(--app-surface)] px-1 text-foreground shadow-[0_8px_20px_rgba(0,0,0,0.12)]'
+          : 'fixed z-50 hidden md:flex h-9 items-center gap-0.5 rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] px-1 text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)]'
       }
       style={{ left: position.left, top: position.top }}
       onMouseDown={(event) => event.preventDefault()}
@@ -293,7 +300,7 @@ export function SelectionFormattingToolbar({
               <HugeiconsIcon icon={ArrowDown01Icon} size={14} className="text-muted-foreground" />
             </button>
             {blockMenuOpen ? (
-              <div role="menu" aria-label="Block style" className={`absolute left-0 z-50 w-56 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.14)] ${openBlockOnTop ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
+              <div role="menu" aria-label="Block style" className={`absolute left-0 z-50 w-56 rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] ${openBlockOnTop ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
                 {['Text', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4'].map((label, index) => (
                   <button key={label} type="button" role="menuitemradio" aria-checked={blockStyle === label} onClick={() => setBlockStyle(index)} className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-sm hover:bg-[var(--app-subtle)] ${blockStyle === label ? 'bg-[var(--app-subtle)]' : ''}`}>
                     <span>{label}</span><span className="text-muted-foreground">{'#'.repeat(index)}</span>
@@ -312,7 +319,7 @@ export function SelectionFormattingToolbar({
               <span className="flex h-5 flex-col items-center justify-center text-sm font-medium leading-none">A<span className="mt-0.5 h-0.5 w-3 rounded-full" style={{ backgroundColor: editor.getAttributes('textColor').color ?? 'currentColor' }} /></span>
             </ToolButton>
             {colorMenu === 'text' ? (
-              <div role="menu" aria-label="Text color" className={`absolute left-1/2 z-50 w-48 -translate-x-1/2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.14)] ${openColorOnTop ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
+              <div role="menu" aria-label="Text color" className={`absolute left-1/2 z-50 w-48 -translate-x-1/2 rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] ${openColorOnTop ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
                 {textColors.map((color) => <button key={color.name} type="button" role="menuitemradio" aria-checked={(editor.getAttributes('textColor').color ?? null) === color.value} onClick={() => applyColor('text', color.value)} className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-[var(--app-subtle)]"><span className="size-4 rounded border border-[var(--app-border)]" style={{ backgroundColor: color.value ?? 'transparent' }}>{color.value ? null : <span className="block rotate-45 border-t border-destructive" />}</span>{color.name}{(editor.getAttributes('textColor').color ?? null) === color.value ? <CheckIcon className="ml-auto size-4" /> : null}</button>)}
               </div>
             ) : null}
@@ -322,7 +329,7 @@ export function SelectionFormattingToolbar({
               <span className="flex size-4 items-center justify-center rounded border border-current text-[10px] font-bold" style={{ backgroundColor: editor.getAttributes('highlight').color ?? 'transparent' }}>H</span>
             </ToolButton>
             {colorMenu === 'highlight' ? (
-              <div role="menu" aria-label="Highlight color" className={`absolute left-1/2 z-50 w-48 -translate-x-1/2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.14)] ${openColorOnTop ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
+              <div role="menu" aria-label="Highlight color" className={`absolute left-1/2 z-50 w-48 -translate-x-1/2 rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] ${openColorOnTop ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
                 <button type="button" role="menuitem" onClick={() => applyColor('highlight', null)} className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-[var(--app-subtle)]">Remove highlight</button>
                 {tableColors.filter((color) => color.name !== 'White').map((color) => <button key={color.name} type="button" role="menuitemradio" aria-checked={editor.getAttributes('highlight').color === color.value} onClick={() => applyColor('highlight', color.value)} className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-[var(--app-subtle)]"><span className="size-4 rounded border border-[var(--app-border)]" style={{ backgroundColor: color.value }} />{color.name}{editor.getAttributes('highlight').color === color.value ? <CheckIcon className="ml-auto size-4" /> : null}</button>)}
               </div>
@@ -382,7 +389,7 @@ export function SelectionFormattingToolbar({
             {moreMenuOpen ? (
               <div
                 data-command-menu-scroller="true"
-                className={`absolute right-0 z-50 w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 text-foreground shadow-[0_12px_28px_rgba(0,0,0,0.16)] ${openMoreOnTop ? 'bottom-full mb-2' : 'top-full mt-2'}`}
+                className={`absolute right-0 z-50 w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] ${openMoreOnTop ? 'bottom-full mb-2' : 'top-full mt-2'}`}
                 style={{ maxHeight: moreMaxHeight }}
               >
                 <BlockCommandMenu

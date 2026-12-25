@@ -14,6 +14,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { cloneDatabaseAttrs } from './databaseModel'
 import { MobileBottomSheet } from '../common/MobileBottomSheet'
 import { Button } from '../ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 
 const actionableBlocks = new Set(['callout', 'toggleBlock', 'tableOfContents', 'documentLink', 'databaseBlock', 'imageBlock', 'videoBlock', 'audioBlock', 'fileAttachment', 'table', 'codeBlock'])
 
@@ -106,21 +107,27 @@ function ActionButton({
   onClick: () => void
 }) {
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-lg"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onMouseDown={(event) => {
-        event.preventDefault()
-        onClick()
-      }}
-      className="flex size-9 items-center justify-center rounded-[8px] text-muted-foreground transition hover:bg-[var(--app-subtle)] hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:pointer-events-none disabled:opacity-35"
-    >
-      {children}
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            aria-label={label}
+            disabled={disabled}
+            onMouseDown={(event) => {
+              event.preventDefault()
+              onClick()
+            }}
+            className="flex size-9 items-center justify-center rounded-[var(--token-dimension-radius-8)] text-muted-foreground transition hover:bg-[var(--token-colors-background-subtle)] hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:pointer-events-none disabled:opacity-35"
+          >
+            {children}
+          </Button>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -203,7 +210,7 @@ export function BlockActionsMenu({ editor }: { editor: Editor }) {
       {target ? (
         <div
           data-editor-popover="true"
-          className="fixed z-50 hidden gap-1 rounded-[8px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.12)] md:flex"
+          className="fixed z-50 hidden gap-1 rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] md:flex"
           style={{ top, left }}
           role="toolbar"
           aria-label="Block actions"

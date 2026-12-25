@@ -27,7 +27,7 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-[var(--token-overlay-backdrop-overlay-backdrop-2,#0F10144d)] transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
+        "fixed inset-0 z-50 bg-[var(--token-overlay-backdrop-overlay-backdrop-2,#0F10144d)] transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -37,86 +37,115 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
 
 function useSheetBottomDragToDismiss(enabled: boolean) {
   const popupRef = React.useRef<HTMLDivElement>(null)
+  const closeRef = React.useRef<HTMLButtonElement>(null)
+  const dragRef = React.useRef<{
+    startY: number
+    deltaY: number
+    scrollContainer: HTMLElement | null
+  } | null>(null)
+  const resetTimerRef = React.useRef<number | undefined>(undefined)
 
-  React.useEffect(() => {
-    if (!enabled) return
-    const popup = popupRef.current
-    if (!popup) return
-
-    let startY: number | null = null
-    let currentDeltaY = 0
-    let isDragging = false
-
-    const onTouchStart = (e: TouchEvent) => {
-      const touch = e.touches[0]
-      if (!touch) return
-      const target = e.target as HTMLElement | null
-      const isHandle = Boolean(target?.closest('[data-drag-handle]'))
-      if (popup.scrollTop <= 0 || isHandle) {
-        startY = touch.clientY
-        currentDeltaY = 0
-        isDragging = true
+  const findScrollContainer = (
+    target: EventTarget | null,
+    popup: HTMLElement
+  ) => {
+    let element = target instanceof Element ? target : null
+    while (element && element !== popup) {
+      if (element instanceof HTMLElement) {
+        const { overflowY } = window.getComputedStyle(element)
+        if (
+          (overflowY === "auto" || overflowY === "scroll") &&
+          element.scrollHeight > element.clientHeight
+        ) {
+          return element
+        }
       }
+      element = element.parentElement
+    }
+    return null
+  }
+
+  const resetDragStyles = (popup: HTMLElement) => {
+    popup.style.translate = ""
+    popup.style.transition = ""
+  }
+
+  const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (!enabled || event.touches.length !== 1) return
+    const touch = event.touches[0]
+    const popup = event.currentTarget
+    if (!touch) return
+
+    const target = event.target instanceof Element ? event.target : null
+    const isHandle = Boolean(target?.closest("[data-drag-handle]"))
+    const scrollContainer = findScrollContainer(event.target, popup)
+    if (!isHandle && scrollContainer && scrollContainer.scrollTop > 0) return
+
+    if (resetTimerRef.current !== undefined) {
+      window.clearTimeout(resetTimerRef.current)
+    }
+    dragRef.current = {
+      startY: touch.clientY,
+      deltaY: 0,
+      scrollContainer,
+    }
+  }
+
+  const onTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    const touch = event.touches[0]
+    if (!drag || !touch) return
+
+    const deltaY = touch.clientY - drag.startY
+    if (deltaY < 0 || (drag.scrollContainer && drag.scrollContainer.scrollTop > 0)) {
+      dragRef.current = null
+      resetDragStyles(event.currentTarget)
+      return
     }
 
-    const onTouchMove = (e: TouchEvent) => {
-      if (!isDragging || startY === null) return
-      const touch = e.touches[0]
-      if (!touch) return
-      const deltaY = touch.clientY - startY
-      if (deltaY > 0 && popup.scrollTop <= 0) {
-        currentDeltaY = deltaY
-        popup.style.transform = `translateY(${deltaY}px)`
-        popup.style.transition = 'none'
-        if (e.cancelable) e.preventDefault()
-      } else if (deltaY < 0) {
-        isDragging = false
-        currentDeltaY = 0
-        popup.style.transform = ''
-      }
+    drag.deltaY = deltaY
+    event.currentTarget.style.transition = "none"
+    event.currentTarget.style.translate = `0 ${deltaY}px`
+    if (event.cancelable) event.preventDefault()
+  }
+
+  const settleDrag = (popup: HTMLElement) => {
+    popup.style.transition = "translate 180ms ease-out"
+    popup.style.translate = "0 0"
+    resetTimerRef.current = window.setTimeout(() => {
+      resetDragStyles(popup)
+      resetTimerRef.current = undefined
+    }, 180)
+  }
+
+  const onTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag) return
+    dragRef.current = null
+
+    if (drag.deltaY > 75) {
+      resetDragStyles(event.currentTarget)
+      closeRef.current?.click()
+      return
     }
 
-    const onTouchEnd = () => {
-      if (!isDragging) return
-      isDragging = false
-      const deltaY = currentDeltaY
-      startY = null
-      currentDeltaY = 0
+    settleDrag(event.currentTarget)
+  }
 
-      if (deltaY > 75) {
-        popup.style.transition = 'transform 150ms ease-out'
-        popup.style.transform = 'translateY(100%)'
-        setTimeout(() => {
-          const closeBtn = popup.querySelector<HTMLElement>('[data-slot="sheet-close"]')
-          if (closeBtn) {
-            closeBtn.click()
-          } else {
-            popup.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
-          }
-          popup.style.transform = ''
-          popup.style.transition = ''
-        }, 150)
-      } else {
-        popup.style.transition = 'transform 150ms ease-out'
-        popup.style.transform = ''
-        setTimeout(() => {
-          popup.style.transition = ''
-        }, 150)
-      }
+  const onTouchCancel = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return
+    dragRef.current = null
+    settleDrag(event.currentTarget)
+  }
+
+  React.useEffect(() => () => {
+    if (resetTimerRef.current !== undefined) {
+      window.clearTimeout(resetTimerRef.current)
     }
+    if (popupRef.current) resetDragStyles(popupRef.current)
+  }, [])
 
-    popup.addEventListener('touchstart', onTouchStart, { passive: true })
-    popup.addEventListener('touchmove', onTouchMove, { passive: false })
-    popup.addEventListener('touchend', onTouchEnd, { passive: true })
-
-    return () => {
-      popup.removeEventListener('touchstart', onTouchStart)
-      popup.removeEventListener('touchmove', onTouchMove)
-      popup.removeEventListener('touchend', onTouchEnd)
-    }
-  }, [enabled])
-
-  return popupRef
+  return { popupRef, closeRef, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel }
 }
 
 function SheetContent({
@@ -125,6 +154,10 @@ function SheetContent({
   side = "right",
   showCloseButton = true,
   hasOverlay = true,
+  onTouchStart: onTouchStartProp,
+  onTouchMove: onTouchMoveProp,
+  onTouchEnd: onTouchEndProp,
+  onTouchCancel: onTouchCancelProp,
   ...props
 }: SheetPrimitive.Popup.Props & {
   side?: "top" | "right" | "bottom" | "left"
@@ -132,17 +165,40 @@ function SheetContent({
   hasOverlay?: boolean
 }) {
   const isBottom = side === "bottom"
-  const dragRef = useSheetBottomDragToDismiss(isBottom)
+  const {
+    popupRef,
+    closeRef,
+    onTouchStart,
+    onTouchMove,
+    onTouchEnd,
+    onTouchCancel,
+  } = useSheetBottomDragToDismiss(isBottom)
 
   return (
     <SheetPortal>
       {hasOverlay ? <SheetOverlay /> : null}
       <SheetPrimitive.Popup
-        ref={dragRef}
+        ref={popupRef}
         data-slot="sheet-content"
         data-side={side}
+        onTouchStart={(event) => {
+          onTouchStartProp?.(event)
+          if (!event.defaultPrevented) onTouchStart(event)
+        }}
+        onTouchMove={(event) => {
+          onTouchMoveProp?.(event)
+          if (!event.defaultPrevented) onTouchMove(event)
+        }}
+        onTouchEnd={(event) => {
+          onTouchEndProp?.(event)
+          if (!event.defaultPrevented) onTouchEnd(event)
+        }}
+        onTouchCancel={(event) => {
+          onTouchCancelProp?.(event)
+          if (!event.defaultPrevented) onTouchCancel(event)
+        }}
         className={cn(
-          "fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:min-h-auto data-[side=bottom]:max-h-[90dvh] data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
+          "fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:w-full data-[side=bottom]:max-w-none data-[side=bottom]:min-h-auto data-[side=bottom]:max-h-[90dvh] data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:translate-y-full data-[side=bottom]:data-starting-style:translate-y-full data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
           className
         )}
         {...props}
@@ -153,6 +209,15 @@ function SheetContent({
           </div>
         ) : null}
         {children}
+        {isBottom ? (
+          <SheetPrimitive.Close
+            ref={closeRef}
+            data-slot="sheet-drag-close"
+            aria-hidden="true"
+            tabIndex={-1}
+            className="hidden"
+          />
+        ) : null}
         {showCloseButton && (
           <SheetPrimitive.Close
             data-slot="sheet-close"

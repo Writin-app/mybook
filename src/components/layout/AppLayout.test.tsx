@@ -79,6 +79,20 @@ describe('AppLayout sidebar favorites', () => {
     expect(screen.queryByRole('button', { name: 'Open' })).not.toBeInTheDocument()
   })
 
+  it.each(['/home', '/favorites', '/folders'])('reserves header space without offsetting the scroll container on %s', (path) => {
+    vi.stubGlobal('innerWidth', 375)
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes><Route element={<AppLayout />}><Route path={path} element={<p>Page content</p>} /></Route></Routes>
+      </MemoryRouter>,
+    )
+
+    const pageMain = document.querySelector('main main')
+    expect(pageMain).toBeInTheDocument()
+    expect(pageMain).toHaveClass('pt-0')
+    expect(pageMain?.firstElementChild).toHaveClass('pt-14')
+  })
+
   it('keeps the Favorites section empty when there are no favorites', () => {
     renderLayout()
 
@@ -226,8 +240,9 @@ describe('AppLayout sidebar favorites', () => {
       </MemoryRouter>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Go back' }))
-    expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('Work')
-    expect(screen.getByRole('navigation', { name: 'breadcrumb' })).not.toHaveTextContent('Reports')
+    expect(document.querySelector('[data-slot="app-header-title"]')).toHaveTextContent('Work')
+    expect(screen.queryByText('Reports')).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'breadcrumb' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Go back' }))
     expect(screen.getByText('Library content')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Go back' })).not.toBeInTheDocument()
@@ -346,6 +361,32 @@ describe('AppLayout sidebar favorites', () => {
     expect(libraryLink).toBeDefined()
     fireEvent.click(libraryLink!)
     expect(await screen.findByText('Library page')).toBeInTheDocument()
+  })
+
+  it('does not mark Library active in the sidebar when viewing an inner folder', () => {
+    mockLibraryData.folders = [
+      folder({ id: 'folder-1', name: 'Projects', parentId: null }),
+    ]
+
+    render(
+      <MemoryRouter initialEntries={['/folders/folder-1']}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="/folders" element={<p>Library page</p>} />
+            <Route path="/folders/:folderId" element={<p>Folder page</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    )
+
+    const sidebarLibraryLinks = Array.from(
+      document.querySelectorAll('[data-slot="nav-item-trigger"]'),
+    ).filter((el) => el.textContent?.includes('Library'))
+    expect(sidebarLibraryLinks.length).toBeGreaterThan(0)
+    sidebarLibraryLinks.forEach((link) => {
+      expect(link).not.toHaveAttribute('aria-current', 'page')
+      expect(link.closest('[data-slot="nav-item"]')).toHaveAttribute('data-state', 'default')
+    })
   })
 })
 

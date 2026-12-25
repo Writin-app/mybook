@@ -3,6 +3,7 @@ import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { IconWrapper } from "@/components/ui/icon-wrapper"
 
 type CanonicalBadgeVariant =
   | "default"
@@ -212,6 +213,8 @@ export interface BadgeProps
   variant?: BadgeVariant
   size?: BadgeSize
   emphasis?: BadgeEmphasis
+  leadingIcon?: React.ReactNode
+  trailingIcon?: React.ReactNode
 }
 
 function Badge({
@@ -219,10 +222,24 @@ function Badge({
   variant = "default",
   size = "md",
   emphasis = "strong",
+  leadingIcon,
+  trailingIcon,
+  children,
   render,
   ...props
 }: BadgeProps) {
   const normalizedVariant = normalizeBadgeVariant(variant)
+  const iconWrapperSize = size === "sm" ? "12" : "16"
+  const content =
+    leadingIcon || trailingIcon ? (
+      <>
+        {leadingIcon ? <IconWrapper size={iconWrapperSize}>{leadingIcon}</IconWrapper> : null}
+        {children}
+        {trailingIcon ? <IconWrapper size={iconWrapperSize}>{trailingIcon}</IconWrapper> : null}
+      </>
+    ) : (
+      children
+    )
 
   return useRender({
     defaultTagName: "span",
@@ -236,6 +253,7 @@ function Badge({
           }),
           className
         ),
+        children: content,
       },
       props
     ),

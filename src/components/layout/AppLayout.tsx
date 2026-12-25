@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown01Icon, Bug01Icon, CloudIcon, CloudUploadIcon, CommandIcon, ComputerPhoneSyncIcon, Copy02Icon, Delete03Icon, Download01Icon, FileImportIcon, FilterHorizontalIcon, FolderAddIcon, HelpSquareIcon, InformationSquareIcon, LibraryIcon, LogoutSquare01Icon, Moon02Icon, PaintBoardIcon, PencilEdit02Icon, PlusSignIcon, Search01Icon, Settings02Icon, StarsIcon, Sun01Icon, UnfoldMoreIcon, UserIcon } from '@hugeicons/core-free-icons'
+import { ArrowDown01Icon, Bug01Icon, CloudIcon, CloudUploadIcon, CommandIcon, ComputerPhoneSyncIcon, Copy02Icon, Delete03Icon, Download01Icon, FileImportIcon, FilterHorizontalIcon, FolderAddIcon, GridViewIcon, HelpSquareIcon, InformationSquareIcon, LeftToRightListDashIcon, LibraryIcon, LogoutSquare01Icon, Moon02Icon, PaintBoardIcon, PencilEdit02Icon, PlusSignIcon, Search01Icon, Settings02Icon, StarsIcon, Sun01Icon, UnfoldMoreIcon, UserIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -11,6 +11,8 @@ import { loadGoogleIdentity } from '../../utils/googleIdentity'
 import { useDriveBootstrap } from '../../hooks/useDriveBootstrap'
 import { useDriveLibrarySync } from '../../hooks/useDriveLibrarySync'
 import { useLibraryData } from '../../hooks/useLibraryData'
+import { useIsMobile } from '../../hooks/use-mobile'
+import { useViewModePreference } from '../../hooks/useViewModePreference'
 import { activeFavoriteItems } from '../../utils/favorites'
 import { AppHeader } from '../common/AppHeader'
 import { LoadingOverlay } from '../common/LoadingOverlay'
@@ -52,7 +54,7 @@ import { SegmentedControl, SegmentedControlButton } from '../ui/segmented-contro
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { WritinDocument } from '../ui/writin-document'
 import { NavGroup, NavItem, TrailingContent } from './sidenav/SidenavPrimitives'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -126,16 +128,26 @@ function DesktopPinnedSidebarToggle() {
   )
 }
 
-function AppMainContainer({ isEditor, children }: { isEditor: boolean; children: ReactNode }) {
+function AppMainContainer({
+  isEditor,
+  flushTop = false,
+  children,
+}: {
+  isEditor: boolean
+  flushTop?: boolean
+  children: ReactNode
+}) {
   return (
     <main
       className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-background ${
         isEditor
           ? 'p-0'
-          : 'px-4 pt-4 pb-6 md:px-6'
+          : flushTop
+            ? 'px-4 pt-0 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:px-6 md:pb-6'
+            : 'px-4 pt-[4.5rem] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:px-6 md:pb-6'
       }`}
     >
-      <div className="h-full w-full">
+      <div className={flushTop ? 'min-h-full w-full pt-14' : 'min-h-full w-full'}>
         {children}
       </div>
     </main>
@@ -175,6 +187,7 @@ function SidebarCollapseButton() {
 }
 
 export function AppLayout() {
+  const isMobile = useIsMobile()
   const { themePreference, setThemePreference } = useAppStore()
   const { email, displayName: accountDisplayName, avatarUrl, isAuthenticated, completeLogin, logout } = useAuthStore()
   const { mode: workspaceMode, workspaceRevision, isMirrorFolderMissing, isMirroring, mirrorProgress, selectGoogleWorkspace } = useWorkspaceStore()
@@ -283,6 +296,14 @@ export function AppLayout() {
   const folderMatch = pathname.match(/^\/folders\/([^/]+)/)
   const currentFolderId = folderMatch ? folderMatch[1] : null
   const currentFolder = currentFolderId ? folders.find((f) => f.id === currentFolderId) : null
+  const viewModeStorageKey =
+    pathname === '/home' || pathname === '/favorites'
+      ? 'writin:home-view-mode'
+      : pathname === '/folders' || Boolean(currentFolder)
+        ? 'writin:library-view-mode'
+        : null
+  const [activeViewMode, setActiveViewMode] = useViewModePreference(viewModeStorageKey ?? 'writin:home-view-mode')
+  const showMobileViewMore = isMobile && Boolean(viewModeStorageKey)
 
   let headerTitle = 'Home'
   let showTitle = true
@@ -652,7 +673,7 @@ export function AppLayout() {
             <NavItem
               to="/folders"
               label="Library"
-              active={pathname === '/folders' || pathname.startsWith('/folders/')}
+              active={pathname === '/folders'}
               icon={<HugeiconsIcon icon={LibraryIcon} strokeWidth={1.75} />}
             />
           </div>
@@ -840,7 +861,7 @@ export function AppLayout() {
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
+      <SidebarInset className="relative min-h-0 min-w-0 overflow-hidden">
         <input
           ref={importInputRef}
           type="file"
@@ -857,8 +878,9 @@ export function AppLayout() {
             title={headerTitle}
             showTitle={showTitle}
             breadcrumbs={breadcrumbs}
+            hideBreadcrumbsOnMobile
             leadingAction={leadingAction}
-            hideLeadingOnMobile={['/home', '/folders', '/settings', '/search'].includes(pathname)}
+            hideLeadingOnMobile={['/home', '/folders', '/settings', '/search', '/trash'].includes(pathname)}
             onBack={onBack}
             onRename={false}
             favoriteAction={Boolean(currentFolder)}
@@ -868,33 +890,65 @@ export function AppLayout() {
                 void folderRepository.setFavorite(currentFolder.id, !currentFolder.isFavorite)
               }
             }}
-            moreAction={Boolean(currentFolder)}
+            moreAction={Boolean(currentFolder) || showMobileViewMore}
             moreContent={
-              currentFolder ? (
-                <FolderMenuItems
-                  folderColor={currentFolder.color}
-                  folderVariant={currentFolder.colorVariant}
-                  isFavorite={Boolean(currentFolder.isFavorite)}
-                  canMove={Boolean(currentFolder.parentId || moveDestinations.length > 0)}
-                  onRename={() => setRenameFolderTarget(currentFolder)}
-                  onMove={() => setIsMoveFolderDialogOpen(true)}
-                  onToggleFavorite={() => void folderRepository.setFavorite(currentFolder.id, !currentFolder.isFavorite)}
-                  onChangeColor={(color, colorVariant) => void folderRepository.update(currentFolder.id, { color, colorVariant })}
-                  onDelete={() => setDeleteFolderTarget(currentFolder)}
-                />
+              Boolean(currentFolder) || showMobileViewMore ? (
+                <>
+                  {showMobileViewMore ? (
+                    <DropdownMenuGroup>
+                      <DropdownMenuRadioGroup
+                        value={activeViewMode}
+                        onValueChange={(value) => {
+                          if (value === 'list' || value === 'grid') setActiveViewMode(value)
+                        }}
+                      >
+                        <DropdownMenuRadioItem
+                          value="list"
+                          leadingIcon={<HugeiconsIcon icon={LeftToRightListDashIcon} strokeWidth={1.75} className="size-4" />}
+                        >
+                          List view
+                        </DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem
+                          value="grid"
+                          leadingIcon={<HugeiconsIcon icon={GridViewIcon} strokeWidth={1.75} className="size-4" />}
+                        >
+                          Grid view
+                        </DropdownMenuRadioItem>
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuGroup>
+                  ) : null}
+                  {showMobileViewMore && currentFolder ? <DropdownMenuSeparator /> : null}
+                  {currentFolder ? (
+                    <FolderMenuItems
+                      folderColor={currentFolder.color}
+                      folderVariant={currentFolder.colorVariant}
+                      isFavorite={Boolean(currentFolder.isFavorite)}
+                      canMove={Boolean(currentFolder.parentId || moveDestinations.length > 0)}
+                      onRename={() => setRenameFolderTarget(currentFolder)}
+                      onMove={() => setIsMoveFolderDialogOpen(true)}
+                      onToggleFavorite={() => void folderRepository.setFavorite(currentFolder.id, !currentFolder.isFavorite)}
+                      onChangeColor={(color, colorVariant) => void folderRepository.update(currentFolder.id, { color, colorVariant })}
+                      onDelete={() => setDeleteFolderTarget(currentFolder)}
+                    />
+                  ) : null}
+                </>
               ) : undefined
             }
             addNewAction={showAddNew}
+            hideAddNewOnMobile
             addNewVariant={currentFolder ? 'dropdown' : 'buttons'}
             addNewContent={showAddNew ? createMenuItems : undefined}
             onCreateDocument={handleCreateDocument}
             onCreateFolder={() => setIsCreatingFolder(true)}
             onImportFile={() => importInputRef.current?.click()}
-            className="px-4 py-3 md:px-6 md:py-3"
+            className="absolute! inset-x-0 top-0 px-4 py-3 md:px-6 md:py-3"
           />
         ) : null}
 
-        <AppMainContainer isEditor={isEditor}>
+        <AppMainContainer
+          isEditor={isEditor}
+          flushTop={Boolean(viewModeStorageKey)}
+        >
           <Outlet />
         </AppMainContainer>
         {isLoading ? <LoadingOverlay message="Loading your files…" /> : null}
@@ -903,7 +957,12 @@ export function AppLayout() {
           title={isMirroring ? 'Mirroring files to computer…' : undefined}
           progress={isMirroring ? mirrorProgress : fetchProgress}
         />
-        {!isEditor ? <MobileBottomNavigation /> : null}
+        {!isEditor ? (
+          <MobileBottomNavigation
+            showCreateAction={showAddNew}
+            createMenuItems={createMenuItems}
+          />
+        ) : null}
       </SidebarInset>
 
       <FolderNameDialog
@@ -1031,59 +1090,40 @@ export function AppLayout() {
           </div>
         </DialogContent>
       </Dialog>
-      {isGoogleModalOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-end bg-black/40 px-3 pb-3 pt-[calc(1rem+env(safe-area-inset-top))] sm:items-center sm:justify-center sm:p-6"
-          role="presentation"
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="cloud-connect-title"
-            className="max-h-full w-full max-w-md overflow-y-auto rounded-t-2xl border border-[var(--app-border)] bg-background p-5 shadow-xl sm:rounded-2xl sm:p-6"
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <HugeiconsIcon icon={CloudUploadIcon} strokeWidth={2} className="size-6" />
-              </div>
-              <div>
-                <h2 id="cloud-connect-title" className="text-lg font-semibold leading-7">
-                  Connect Cloud Vault
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Sign in with Google to enable cloud backup for your files. Your local workspace files stay safely on this device.
-                </p>
-              </div>
+      <Dialog open={isGoogleModalOpen} onOpenChange={setIsGoogleModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="mb-1 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <HugeiconsIcon icon={CloudUploadIcon} strokeWidth={2} className="size-6" />
             </div>
+            <DialogTitle>Connect Cloud Vault</DialogTitle>
+            <DialogDescription>
+              Sign in with Google to enable cloud backup for your files. Your local workspace files stay safely on this device.
+            </DialogDescription>
+          </DialogHeader>
 
-            <div className="mt-6 flex flex-col items-center justify-center gap-3">
-              {isBackendAuthEnabled ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    window.location.assign(`${authApiUrl('/google/start')}?returnTo=${encodeURIComponent(pathname)}`)
-                  }}
-                  className="min-h-11 rounded-[var(--radius-control)] bg-foreground px-5 text-base font-semibold text-background transition hover:opacity-90"
-                >
-                  Sign in with Google
-                </button>
-              ) : (
-                <div ref={googleButtonRef} className="flex min-h-[44px] justify-center" />
-              )}
-            </div>
-
-            <div className="mt-6 flex justify-end">
-              <button
+          <div className="my-2 flex flex-col items-center justify-center gap-3">
+            {isBackendAuthEnabled ? (
+              <Button
                 type="button"
-                onClick={() => setIsGoogleModalOpen(false)}
-                className="min-h-11 rounded-[var(--radius-control)] border border-[var(--app-border)] px-4 text-sm font-semibold transition hover:bg-muted"
+                onClick={() => {
+                  window.location.assign(`${authApiUrl('/google/start')}?returnTo=${encodeURIComponent(pathname)}`)
+                }}
               >
-                Cancel
-              </button>
-            </div>
-          </section>
-        </div>
-      ) : null}
+                Sign in with Google
+              </Button>
+            ) : (
+              <div ref={googleButtonRef} className="flex min-h-[44px] justify-center" />
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setIsGoogleModalOpen(false)}>
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <WorkspaceModal
         isOpen={isWorkspaceModalOpen}
         onClose={() => setIsWorkspaceModalOpen(false)}

@@ -1,68 +1,95 @@
+import { SpeakerWaveIcon } from '@heroicons/react/24/outline'
 import {
-  Bars3BottomLeftIcon,
-  ChatBubbleBottomCenterTextIcon,
-  CheckCircleIcon,
-  ChevronRightIcon,
-  CircleStackIcon,
-  CommandLineIcon,
-  DocumentIcon,
-  DocumentTextIcon,
-  HashtagIcon,
-  ListBulletIcon,
-  MinusIcon,
-  MusicalNoteIcon,
-  NumberedListIcon,
-  PaperClipIcon,
-  PhotoIcon,
-  QueueListIcon,
-  TableCellsIcon,
-  VideoCameraIcon,
-  ViewColumnsIcon,
-} from '@heroicons/react/24/outline'
+  ArrowRight01Icon,
+  CheckmarkSquare02Icon,
+  CodeIcon,
+  DatabaseIcon,
+  DateTimeIcon,
+  File01Icon,
+  FileLinkIcon,
+  Heading01Icon,
+  Heading02Icon,
+  Heading03Icon,
+  Heading04Icon,
+  Image01Icon,
+  InsertColumnIcon,
+  Layout2ColumnIcon,
+  Layout3ColumnIcon,
+  LayoutTable01Icon,
+  LeftToRightListNumberIcon,
+  ListViewIcon,
+  ParagraphBulletsPoint02Icon,
+  QuoteUpIcon,
+  SolidLine01Icon,
+  SourceCodeSquareIcon,
+  TextIcon,
+  TextSquareIcon,
+  Video01Icon,
+} from '@hugeicons/core-free-icons'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
 import type { Editor } from '@tiptap/react'
 import { useEffect, useRef } from 'react'
 
 import { useVisualViewport } from '../../hooks/useVisualViewport'
+import { IconWrapper } from '../ui/icon-wrapper'
+import { Kbd } from '../ui/kbd'
 import { commandMenuTop, filterSlashCommands, groupSlashCommands, type SlashCommand, type SlashMenuState } from './slashCommands'
+
+function formatSentenceCase(text: string): string {
+  return text.replace(/\b([A-Z])([a-z]+)\b/g, (match, first: string, rest: string, offset: number) =>
+    offset === 0 ? match : `${first.toLowerCase()}${rest}`,
+  )
+}
 
 const DESKTOP_MENU_HEIGHT = 352
 const MOBILE_MENU_HEIGHT = 320
-export const commandIcons = {
-  paragraph: DocumentTextIcon,
-  h1: HashtagIcon,
-  h2: HashtagIcon,
-  h3: HashtagIcon,
-  h4: HashtagIcon,
-  quote: ChatBubbleBottomCenterTextIcon,
-  hr: MinusIcon,
-  bullet: ListBulletIcon,
-  numbered: NumberedListIcon,
-  task: CheckCircleIcon,
-  toggle: ChevronRightIcon,
-  'toggle-h1': ChevronRightIcon,
-  'toggle-h2': ChevronRightIcon,
-  'toggle-h3': ChevronRightIcon,
-  'toggle-h4': ChevronRightIcon,
-  image: PhotoIcon,
-  video: VideoCameraIcon,
-  audio: MusicalNoteIcon,
-  file: PaperClipIcon,
-  'document-link': DocumentIcon,
-  table: TableCellsIcon,
-  database: CircleStackIcon,
-  callout: ChatBubbleBottomCenterTextIcon,
-  'columns-2': ViewColumnsIcon,
-  'columns-3': ViewColumnsIcon,
-  'columns-4': ViewColumnsIcon,
-  'columns-5': ViewColumnsIcon,
-  toc: QueueListIcon,
-  'code-block': CommandLineIcon,
-  'inline-code': CommandLineIcon,
-} as const
+export const commandIcons: Record<string, IconSvgElement> = {
+  paragraph: TextIcon,
+  h1: Heading01Icon,
+  h2: Heading02Icon,
+  h3: Heading03Icon,
+  h4: Heading04Icon,
+  quote: QuoteUpIcon,
+  hr: SolidLine01Icon,
+  bullet: ParagraphBulletsPoint02Icon,
+  numbered: LeftToRightListNumberIcon,
+  task: CheckmarkSquare02Icon,
+  toggle: ArrowRight01Icon,
+  'toggle-h1': ArrowRight01Icon,
+  'toggle-h2': ArrowRight01Icon,
+  'toggle-h3': ArrowRight01Icon,
+  'toggle-h4': ArrowRight01Icon,
+  image: Image01Icon,
+  video: Video01Icon,
+  file: File01Icon,
+  'document-link': FileLinkIcon,
+  table: LayoutTable01Icon,
+  database: DatabaseIcon,
+  'date-time': DateTimeIcon,
+  callout: TextSquareIcon,
+  'columns-2': Layout2ColumnIcon,
+  'columns-3': Layout3ColumnIcon,
+  'columns-4': InsertColumnIcon,
+  'columns-5': InsertColumnIcon,
+  toc: ListViewIcon,
+  'code-block': SourceCodeSquareIcon,
+  'inline-code': CodeIcon,
+}
 
-function CommandIcon({ command, className }: { command: SlashCommand; className: string }) {
-  const Icon = commandIcons[command.id as keyof typeof commandIcons] ?? Bars3BottomLeftIcon
-  return <Icon aria-hidden="true" className={className} />
+function CommandIcon({ command }: { command: SlashCommand }) {
+  if (command.id === 'audio') {
+    return (
+      <IconWrapper size="20" className="shrink-0">
+        <SpeakerWaveIcon aria-hidden="true" />
+      </IconWrapper>
+    )
+  }
+  const icon = commandIcons[command.id] ?? TextIcon
+  return (
+    <IconWrapper size="20" className="shrink-0">
+      <HugeiconsIcon icon={icon} strokeWidth={1.75} aria-hidden="true" />
+    </IconWrapper>
+  )
 }
 
 function scrollOptionIntoMenuView(option: HTMLElement | null) {
@@ -119,9 +146,12 @@ export function BlockCommandMenu({
 
   return (
     <div role="listbox" aria-label={ariaLabel} className={className}>
-      {commands.length ? groupSlashCommands(commands).map((group) => (
+      {commands.length ? groupSlashCommands(commands).map((group, groupIndex) => (
         <section key={group.category} aria-label={group.category}>
-          <h3 className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{group.category}</h3>
+          {groupIndex > 0 ? <div role="separator" className="my-1.5 h-px w-full bg-[var(--token-colors-border-subtle)]" /> : null}
+          <h3 className="px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-4)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] font-medium text-[var(--token-colors-foreground-tertiary)]">
+            {formatSentenceCase(group.category)}
+          </h3>
           {group.commands.map((command) => {
             const index = commands.indexOf(command)
             const isSelected = index === selectedIndex
@@ -138,17 +168,23 @@ export function BlockCommandMenu({
                   event.preventDefault()
                   onRun(command)
                 }}
-                className={`flex min-h-10 w-full items-center gap-3 rounded-[7px] px-3 py-2 text-left ${isSelected ? 'bg-primary text-primary-foreground' : 'hover:bg-[var(--app-subtle)]'}`}
+                className={`flex w-full items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left transition-colors ${
+                  isSelected
+                    ? 'bg-[var(--token-colors-background-subtle)] text-[var(--token-colors-foreground-primary)]'
+                    : 'text-[var(--token-colors-foreground-primary)] hover:bg-[var(--token-colors-background-subtle)]'
+                }`}
               >
-                <CommandIcon command={command} className="size-4 shrink-0" />
-                <span className="min-w-0 flex-1 text-sm font-semibold">{command.title}</span>
-                {command.shortcut ? <span className={`text-xs font-medium ${isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>{command.shortcut}</span> : null}
+                <CommandIcon command={command} />
+                <span className="min-w-0 flex-1 truncate font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] font-normal">
+                  {formatSentenceCase(command.title)}
+                </span>
+                {command.shortcut ? <Kbd className="px-1.5">{command.shortcut}</Kbd> : null}
               </button>
             )
           })}
         </section>
       )) : (
-        <p className="px-3 py-2 text-sm text-muted-foreground">No matching blocks</p>
+        <p className="px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-[length:var(--token-typography-font-size-14)] text-[var(--token-colors-foreground-tertiary)]">No matching blocks</p>
       )}
     </div>
   )
@@ -162,7 +198,7 @@ export function SlashCommandMenu({ editor, menu, selectedIndex, onSelectIndex, o
 
   return (
     <div
-      className="fixed z-50 max-h-[min(22rem,calc(100dvh-1rem))] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-[8px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1 shadow-[0_16px_40px_rgba(0,0,0,0.14)]"
+      className="fixed z-50 max-h-[min(22rem,calc(100dvh-1rem))] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)]"
       data-slash-command-menu="true"
       data-editor-popover="true"
       data-command-menu-scroller="true"
@@ -209,7 +245,7 @@ export function MobileSlashCommandMenu({ editor, menu, selectedIndex, onSelectIn
 
   return (
     <div
-      className="fixed z-50 w-[min(22rem,calc(100vw-1rem))] rounded-[10px] border border-[var(--app-border)] bg-[var(--app-surface)] p-1 shadow-[0_16px_40px_rgba(0,0,0,0.18)] md:hidden"
+      className="fixed z-50 w-[min(22rem,calc(100vw-1rem))] rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-[var(--token-dimension-spacing-4)] text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] md:hidden"
       data-slash-command-menu="true"
       data-editor-popover="true"
       style={{
@@ -218,8 +254,8 @@ export function MobileSlashCommandMenu({ editor, menu, selectedIndex, onSelectIn
       }}
       role="presentation"
     >
-      <div className="mb-1 px-2 py-1">
-        <p className="text-xs font-semibold text-muted-foreground">Insert block</p>
+      <div className="mb-1 px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-4)]">
+        <p className="font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] font-medium text-[var(--token-colors-foreground-tertiary)]">Insert block</p>
       </div>
       <div
         role="listbox"
@@ -228,9 +264,12 @@ export function MobileSlashCommandMenu({ editor, menu, selectedIndex, onSelectIn
         data-command-menu-scroller="true"
         style={{ maxHeight: maxListHeight }}
       >
-        {commands.length ? groupSlashCommands(commands).map((group) => (
+        {commands.length ? groupSlashCommands(commands).map((group, groupIndex) => (
           <section key={group.category} aria-label={group.category}>
-            <h3 className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{group.category}</h3>
+            {groupIndex > 0 ? <div role="separator" className="my-1.5 h-px w-full bg-[var(--token-colors-border-subtle)]" /> : null}
+            <h3 className="px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-4)] font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-12)] leading-[var(--token-typography-line-height-16)] font-medium text-[var(--token-colors-foreground-tertiary)]">
+              {formatSentenceCase(group.category)}
+            </h3>
             {group.commands.map((command) => {
               const index = commands.indexOf(command)
               const isSelected = index === selectedIndex
@@ -255,19 +294,23 @@ export function MobileSlashCommandMenu({ editor, menu, selectedIndex, onSelectIn
                   onTouchStartCapture={(event) => { event.preventDefault(); runCommand() }}
                   onTouchStart={(event) => { event.preventDefault(); runCommand() }}
                   onClick={runCommand}
-                  className={`flex min-h-12 w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left transition ${
-                    isSelected ? 'bg-primary text-primary-foreground' : 'hover:bg-[var(--app-subtle)]'
+                  className={`flex min-h-11 w-full items-center gap-[var(--token-dimension-spacing-8)] rounded-[var(--token-dimension-radius-8)] px-[var(--token-dimension-spacing-8)] py-[var(--token-dimension-spacing-6)] text-left transition-colors ${
+                    isSelected
+                      ? 'bg-[var(--token-colors-background-subtle)] text-[var(--token-colors-foreground-primary)]'
+                      : 'text-[var(--token-colors-foreground-primary)] hover:bg-[var(--token-colors-background-subtle)]'
                   }`}
                 >
-                  <CommandIcon command={command} className="size-5 shrink-0" />
-                  <span className="min-w-0 flex-1 text-sm font-semibold">{command.title}</span>
-                  {command.shortcut ? <span className={`text-xs font-medium ${isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>{command.shortcut}</span> : null}
+                  <CommandIcon command={command} />
+                  <span className="min-w-0 flex-1 truncate font-[family-name:var(--token-typography-font-family-primary)] text-[length:var(--token-typography-font-size-14)] leading-[18px] font-normal">
+                    {formatSentenceCase(command.title)}
+                  </span>
+                  {command.shortcut ? <Kbd className="px-1.5">{command.shortcut}</Kbd> : null}
                 </button>
               )
             })}
           </section>
         )) : (
-          <p className="px-3 py-4 text-sm text-muted-foreground">No matching blocks</p>
+          <p className="px-[var(--token-dimension-spacing-8)] py-4 text-[length:var(--token-typography-font-size-14)] text-[var(--token-colors-foreground-tertiary)]">No matching blocks</p>
         )}
       </div>
     </div>

@@ -153,7 +153,9 @@ describe('AppHeader', () => {
     expect(onBack).not.toHaveBeenCalled()
 
     rerender(<AppHeader leadingAction="back" onSidebarToggle={onSidebarToggle} onBack={onBack} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Go back' }))
+    const backButton = screen.getByRole('button', { name: 'Go back' })
+    expect(backButton).not.toHaveClass('rounded-lg')
+    fireEvent.click(backButton)
     expect(onBack).toHaveBeenCalledOnce()
   })
 
@@ -339,6 +341,7 @@ describe('AppHeader', () => {
     titleBounds.mockReturnValue({ top: 64 } as DOMRect)
     fireEvent.scroll(scroller)
     expect(header).toHaveAttribute('data-compact', 'true')
+    expect(screen.getByText('Scrollable Document')).toHaveClass('text-h3', 'font-semibold', 'tracking-tight')
     expect(screen.getByRole('status').nextElementSibling).toBe(screen.getByRole('group', { name: 'Trailing actions' }))
     expect(screen.getByRole('group', { name: 'Trailing actions' })).toContain(screen.getByRole('button', { name: 'Share' }))
 
@@ -379,10 +382,14 @@ describe('AppHeader', () => {
   it('provides mobile back navigation separately from the desktop sidebar', () => {
     const onBack = vi.fn()
     const onSidebarToggle = vi.fn()
-    render(<AppHeader onBack={onBack} onSidebarToggle={onSidebarToggle} />)
+    render(<AppHeader onBack={onBack} onSidebarToggle={onSidebarToggle} favoriteAction moreAction />)
     const back = screen.getByRole('button', { name: 'Go back' })
     expect(back).toHaveClass('md:hidden')
     expect(screen.getByRole('button', { name: 'Open' })).toHaveClass('hidden', 'md:inline-flex')
+    expect(back).not.toHaveClass('rounded-lg')
+    const radiusClasses = (button: HTMLElement) => [...button.classList].filter((name) => name.startsWith('rounded-'))
+    expect(radiusClasses(back)).toEqual(radiusClasses(screen.getByRole('button', { name: 'Add to favorites' })))
+    expect(radiusClasses(back)).toEqual(radiusClasses(screen.getByRole('button', { name: 'More actions' })))
     fireEvent.click(back)
     expect(onBack).toHaveBeenCalledOnce()
     expect(onSidebarToggle).not.toHaveBeenCalled()
@@ -422,9 +429,12 @@ describe('AppHeader', () => {
 
     const btn = screen.getByRole('button', { name: 'Enable reading mode' })
     expect(btn).not.toHaveClass('md:hidden')
+    expect(btn).toHaveAttribute('aria-pressed', 'false')
 
     rerender(<AppHeader lockAction isLocked={true} onLockToggle={onLockToggle} />)
     const activeBtn = screen.getByRole('button', { name: 'Disable reading mode' })
     expect(activeBtn).not.toHaveClass('md:hidden')
+    expect(activeBtn).toHaveAttribute('aria-pressed', 'true')
+    expect(activeBtn).not.toHaveClass('bg-muted')
   })
 })

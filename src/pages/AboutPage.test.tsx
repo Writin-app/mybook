@@ -47,7 +47,7 @@ describe('AboutPage', () => {
     expect(screen.getByText('Connect Google Drive')).toBeInTheDocument()
 
     // Close button
-    const closeBtn = screen.getByLabelText('Close dialog')
+    const closeBtn = screen.getByRole('button', { name: /^Close$/i })
     fireEvent.click(closeBtn)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })

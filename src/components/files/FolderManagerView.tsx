@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import {
   ArrowDown01Icon,
-  Cancel01Icon,
   Folder01Icon,
   GridViewIcon,
   LeftToRightListDashIcon,
-  Search01Icon,
   StarIcon,
   Table01Icon,
 } from '@hugeicons/core-free-icons'
@@ -15,6 +13,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { fileRepository, folderRepository } from '../../database/repositories'
 import { useLibraryData } from '../../hooks/useLibraryData'
+import { useIsMobile } from '../../hooks/use-mobile'
+import { useIsScrolled } from '../../hooks/useIsScrolled'
+import { useViewModePreference } from '../../hooks/useViewModePreference'
 import type { MyBookFile, MyBookFolder } from '../../types/files'
 import { formatUpdatedAt } from '../../utils/dateFormat'
 import { deletedToast } from '../../utils/deleteToast'
@@ -32,8 +33,9 @@ import {
 import { FileIllustration } from '../ui/file-illustration'
 import { FolderIllustration } from '../ui/folder-illustration'
 import { IconWrapper } from '../ui/icon-wrapper'
-import { Input } from '../ui/input'
+import { ListItem } from '../ui/list-item'
 import { SegmentedControl, SegmentedControlButton } from '../ui/segmented-control'
+import { Separator } from '../ui/separator'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
@@ -48,7 +50,6 @@ import { FolderNameDialog } from './FolderNameDialog'
 
 type LibraryFilter = 'folders' | 'favorites'
 type LibrarySort = 'newest' | 'oldest' | 'name-asc' | 'name-desc'
-type ViewMode = 'list' | 'grid'
 
 const SORT_LABELS: Record<LibrarySort, string> = {
   newest: 'Newest',
@@ -63,6 +64,9 @@ interface FolderManagerViewProps {
 
 export function FolderManagerView({ folderId }: FolderManagerViewProps) {
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
+  const filterBarRef = useRef<HTMLDivElement>(null)
+  const isScrolled = useIsScrolled(filterBarRef)
   const [searchParams, setSearchParams] = useSearchParams()
   const { files, folders, isLoading } = useLibraryData()
   const tabParam = searchParams.get('tab')
@@ -79,10 +83,7 @@ export function FolderManagerView({ folderId }: FolderManagerViewProps) {
     setSearchParams(filter === 'favorites' ? { tab: 'favorites' } : {}, { replace: true })
   }
   const [sortBy, setSortBy] = useState<LibrarySort>('newest')
-  const [viewMode, setViewMode] = useState<ViewMode>('list')
-  const [isSearchOpen, setIsSearchOpen] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
-  const searchInputRef = useRef<HTMLInputElement>(null)
+  const [viewMode, setViewMode] = useViewModePreference('writin:library-view-mode')
   const [renameTarget, setRenameTarget] = useState<MyBookFolder | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<MyBookFolder | null>(null)
   const [fileRenameTarget, setFileRenameTarget] = useState<MyBookFile | null>(null)
@@ -100,10 +101,8 @@ export function FolderManagerView({ folderId }: FolderManagerViewProps) {
     )
   }
 
-  const normalizedQuery = searchQuery.trim().toLowerCase()
   const matchesFilter = (item: { name: string; isFavorite?: boolean }) => {
     if (!folderId && activeFilter === 'favorites' && !item.isFavorite) return false
-    if (normalizedQuery && !item.name.toLowerCase().includes(normalizedQuery)) return false
     return true
   }
 
@@ -146,8 +145,15 @@ export function FolderManagerView({ folderId }: FolderManagerViewProps) {
   const hasItems = childFolders.length > 0 || childFiles.length > 0
 
   return (
-    <div className={cn(hasItems ? 'flex h-full min-h-0 flex-col gap-4' : 'space-y-4')}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className={cn(hasItems ? 'flex flex-col gap-4' : 'space-y-4')}>
+      <div
+        ref={filterBarRef}
+        className={cn(
+          'sticky top-14 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 px-4 py-2 transition-colors duration-150 md:-mx-6 md:px-6',
+          isScrolled &&
+            'bg-background/75 backdrop-blur-xl shadow-[0_1px_0_0_var(--token-colors-border-subtle)]',
+        )}
+      >
         {!folderId ? (
           <ToggleGroup
             aria-label="Library filter"
@@ -166,7 +172,7 @@ export function FolderManagerView({ folderId }: FolderManagerViewProps) {
               <IconWrapper size="20">
                 <HugeiconsIcon icon={Folder01Icon} strokeWidth={1.75} className="size-4" />
               </IconWrapper>
-              Folders
+              Folders &amp; files
             </ToggleGroupItem>
             <ToggleGroupItem value="favorites">
               <IconWrapper size="20">
@@ -180,63 +186,6 @@ export function FolderManagerView({ folderId }: FolderManagerViewProps) {
         )}
 
         <div className="flex items-center gap-2">
-          <div
-            aria-hidden={!isSearchOpen}
-            className={cn(
-              '-my-1 overflow-hidden py-1 transition-[width,opacity,margin,padding] duration-200 ease-out',
-              isSearchOpen
-                ? '-mx-1 w-[11.5rem] px-1 opacity-100 sm:w-[14.5rem]'
-                : 'pointer-events-none -mr-2 w-0 px-0 opacity-0'
-            )}
-          >
-            <Input
-              ref={searchInputRef}
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  setSearchQuery('')
-                  setIsSearchOpen(false)
-                }
-              }}
-              placeholder="Search..."
-              aria-label="Filter library items"
-              tabIndex={isSearchOpen ? 0 : -1}
-              className="h-8 w-44 rounded-full text-sm sm:w-56"
-            />
-          </div>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={isSearchOpen ? 'Close search' : 'Search library'}
-                  aria-pressed={isSearchOpen}
-                  onClick={() => {
-                    if (isSearchOpen) {
-                      setSearchQuery('')
-                      setIsSearchOpen(false)
-                    } else {
-                      setIsSearchOpen(true)
-                      requestAnimationFrame(() => searchInputRef.current?.focus())
-                    }
-                  }}
-                  className="text-[var(--token-colors-foreground-tertiary)] aria-pressed:bg-transparent aria-pressed:text-[var(--token-colors-foreground-tertiary)] hover:aria-pressed:bg-[var(--token-actions-ghost-background-hover)]"
-                >
-                  <HugeiconsIcon
-                    icon={isSearchOpen ? Cancel01Icon : Search01Icon}
-                    strokeWidth={1.75}
-                    className="size-5"
-                  />
-                </Button>
-              }
-            />
-            <TooltipContent>{isSearchOpen ? 'Close search' : 'Search library'}</TooltipContent>
-          </Tooltip>
-
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -268,28 +217,162 @@ export function FolderManagerView({ folderId }: FolderManagerViewProps) {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <SegmentedControl
-            aria-label="View mode"
-            size="sm"
-            iconOnly
-            value={viewMode}
-            onValueChange={(value) => {
-              if (value === 'list' || value === 'grid') setViewMode(value)
-            }}
-          >
-            <SegmentedControlButton value="list" aria-label="List view" title="List view">
-              <HugeiconsIcon icon={LeftToRightListDashIcon} strokeWidth={2} />
-            </SegmentedControlButton>
-            <SegmentedControlButton value="grid" aria-label="Grid view" title="Grid view">
-              <HugeiconsIcon icon={GridViewIcon} strokeWidth={2} />
-            </SegmentedControlButton>
-          </SegmentedControl>
+          {!isMobile ? (
+            <SegmentedControl
+              aria-label="View mode"
+              size="sm"
+              iconOnly
+              value={viewMode}
+              onValueChange={(value) => {
+                if (value === 'list' || value === 'grid') setViewMode(value)
+              }}
+            >
+              <SegmentedControlButton value="list" aria-label="List view" title="List view">
+                <HugeiconsIcon icon={LeftToRightListDashIcon} strokeWidth={2} />
+              </SegmentedControlButton>
+              <SegmentedControlButton value="grid" aria-label="Grid view" title="Grid view">
+                <HugeiconsIcon icon={GridViewIcon} strokeWidth={2} />
+              </SegmentedControlButton>
+            </SegmentedControl>
+          ) : null}
         </div>
       </div>
 
       {hasItems ? (
         viewMode === 'list' ? (
-          <Table containerClassName="min-h-0 flex-1 overflow-auto">
+          isMobile ? (
+            <div className="flex flex-col">
+              {childFolders.map((folder, index) => {
+                const fCount = fileCount(folder.id)
+                const dCount = folderCount(folder.id)
+                const isFav = Boolean(folder.isFavorite)
+                return (
+                  <Fragment key={`folder:${folder.id}`}>
+                    {index > 0 ? <Separator className="bg-[var(--token-colors-border-subtle)]" /> : null}
+                    <ListItem
+                      size="md"
+                      onClick={() => navigate(`/folders/${folder.id}`)}
+                      media={
+                        <FolderIllustration
+                          size="xs"
+                          folderStyle={folder.color ?? 'grey'}
+                          variant={folder.colorVariant ?? 'subtle'}
+                          type={fCount + dCount > 0 ? 'filled' : 'empty'}
+                        />
+                      }
+                      title={folder.name}
+                      description={formatFolderContents(fCount, dCount)}
+                      actions={
+                        <div className="inline-flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={isFav ? `Remove from favorites folder ${folder.name}` : `Add to favorites folder ${folder.name}`}
+                                  aria-pressed={isFav}
+                                  onClick={() => void folderRepository.setFavorite(folder.id, !isFav)}
+                                  className="aria-pressed:bg-transparent aria-pressed:text-[var(--token-actions-ghost-foreground)] hover:aria-pressed:bg-[var(--token-actions-ghost-background-hover)]"
+                                >
+                                  <HugeiconsIcon
+                                    icon={StarIcon}
+                                    strokeWidth={1.75}
+                                    className={cn('size-5', isFav && 'fill-current [&_path]:fill-current')}
+                                  />
+                                </Button>
+                              }
+                            />
+                            <TooltipContent>{isFav ? 'Remove from favorites' : 'Add to favorites'}</TooltipContent>
+                          </Tooltip>
+                          <FolderActionsMenu
+                            folderName={folder.name}
+                            folders={folders}
+                            folderId={folder.id}
+                            currentParentId={folder.parentId}
+                            folderColor={folder.color}
+                            folderVariant={folder.colorVariant}
+                            isFavorite={isFav}
+                            onRename={() => setRenameTarget(folder)}
+                            onMove={(destination) => folderRepository.update(folder.id, { parentId: destination })}
+                            onCreateFolder={(name, parentId) => folderRepository.create(name, parentId)}
+                            onToggleFavorite={() => void folderRepository.setFavorite(folder.id, !isFav)}
+                            onChangeColor={(color, colorVariant) => void folderRepository.update(folder.id, { color, colorVariant })}
+                            onDelete={() => setDeleteTarget(folder)}
+                          />
+                        </div>
+                      }
+                    />
+                  </Fragment>
+                )
+              })}
+              {childFiles.map((file, index) => {
+                const isFav = Boolean(file.isFavorite)
+                return (
+                  <Fragment key={`file:${file.id}`}>
+                    {childFolders.length > 0 || index > 0 ? <Separator className="bg-[var(--token-colors-border-subtle)]" /> : null}
+                    <ListItem
+                      size="md"
+                      onClick={() => navigate(`/${file.type}/${file.id}`)}
+                      media={
+                        file.type === 'spreadsheet' ? (
+                          <HugeiconsIcon
+                            icon={Table01Icon}
+                            strokeWidth={1.75}
+                            className="size-6 shrink-0 text-muted-foreground"
+                          />
+                        ) : (
+                          <WritinDocument size="sm" />
+                        )
+                      }
+                      title={file.name}
+                      description={`Updated ${formatUpdatedAt(file.updatedAt)}`}
+                      actions={
+                        <div className="inline-flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={isFav ? `Remove from favorites file ${file.name}` : `Add to favorites file ${file.name}`}
+                                  aria-pressed={isFav}
+                                  onClick={() => void fileRepository.setFavorite(file.id, !isFav)}
+                                  className="aria-pressed:bg-transparent aria-pressed:text-[var(--token-actions-ghost-foreground)] hover:aria-pressed:bg-[var(--token-actions-ghost-background-hover)]"
+                                >
+                                  <HugeiconsIcon
+                                    icon={StarIcon}
+                                    strokeWidth={1.75}
+                                    className={cn('size-5', isFav && 'fill-current [&_path]:fill-current')}
+                                  />
+                                </Button>
+                              }
+                            />
+                            <TooltipContent>{isFav ? 'Remove from favorites' : 'Add to favorites'}</TooltipContent>
+                          </Tooltip>
+                          <FileActionsMenu
+                            fileName={file.name}
+                            folders={folders}
+                            currentFolderId={file.folderId}
+                            isFavorite={isFav}
+                            onRename={() => setFileRenameTarget(file)}
+                            onDuplicate={() => void fileRepository.duplicate(file.id)}
+                            onMove={(destination) => fileRepository.update(file.id, { folderId: destination })}
+                            onCreateFolder={(name, parentId) => folderRepository.create(name, parentId)}
+                            onToggleFavorite={() => void fileRepository.setFavorite(file.id, !isFav)}
+                            onDelete={() => setFileDeleteTarget(file)}
+                          />
+                        </div>
+                      }
+                    />
+                  </Fragment>
+                )
+              })}
+            </div>
+          ) : (
+            <Table>
             <TableHeader sticky>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="px-2 text-caption font-medium text-muted-foreground">Name</TableHead>
@@ -449,9 +532,9 @@ export function FolderManagerView({ folderId }: FolderManagerViewProps) {
               })}
             </TableBody>
           </Table>
+          )
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <div className="flex flex-wrap content-start gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] content-start gap-6">
             {childFolders.map((folder) => {
               const fCount = fileCount(folder.id)
               const dCount = folderCount(folder.id)
@@ -471,7 +554,8 @@ export function FolderManagerView({ folderId }: FolderManagerViewProps) {
                   className="cursor-pointer rounded-[16px] focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--token-focus-ring-default-inner),0_0_1px_3px_var(--token-focus-ring-default-outer)]"
                 >
                   <FolderIllustration
-                    size="lg"
+                    size="xxl"
+                    className="w-full"
                     folderStyle={folder.color ?? 'grey'}
                     variant={folder.colorVariant ?? 'subtle'}
                     type={fCount + dCount > 0 ? 'filled' : 'empty'}
@@ -539,6 +623,8 @@ export function FolderManagerView({ folderId }: FolderManagerViewProps) {
                 className="cursor-pointer rounded-[16px] focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--token-focus-ring-default-inner),0_0_1px_3px_var(--token-focus-ring-default-outer)]"
               >
                 <FileIllustration
+                  size="xxl"
+                  className="w-full"
                   name={file.name}
                   description={`Updated ${formatUpdatedAt(file.updatedAt)}`}
                   actions={
@@ -583,27 +669,22 @@ export function FolderManagerView({ folderId }: FolderManagerViewProps) {
               </div>
               )
             })}
-            </div>
           </div>
         )
       ) : !isLoading ? (
         <div className="pt-12">
           <EmptyState
             title={
-              normalizedQuery
-                ? 'No matching items'
-                : activeFilter === 'favorites'
-                  ? 'No favorite items here'
-                  : folderId
-                    ? 'This folder is empty'
-                    : 'No folders or files'
+              activeFilter === 'favorites'
+                ? 'No favorite items here'
+                : folderId
+                  ? 'This folder is empty'
+                  : 'No folders or files'
             }
             description={
-              normalizedQuery
-                ? 'Try a different search term.'
-                : activeFilter === 'favorites'
-                  ? 'Star a folder or file to see it here.'
-                  : 'Create a folder or move a file here to get started.'
+              activeFilter === 'favorites'
+                ? 'Star a folder or file to see it here.'
+                : 'Create a folder or move a file here to get started.'
             }
           />
         </div>

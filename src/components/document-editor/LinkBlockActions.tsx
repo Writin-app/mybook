@@ -15,6 +15,7 @@ import type { Editor } from '@tiptap/react'
 import { useEffect, useState } from 'react'
 
 import { useDeviceMode } from '../../hooks/useDeviceMode'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -129,21 +130,27 @@ export function LinkBlockActions({
 
   return (
     <DropdownMenu onOpenChange={onMenuOpenChange}>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`More actions for ${metadata.title || metadata.url}`}
-            title="More options"
-            className="mybook-image-toolbar-button"
-          />
-        }
-      >
-        <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent bottomSheet={isTouch} align="end" sideOffset={6} className="min-w-44 rounded-xl p-1.5 shadow-lg">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`More actions for ${metadata.title || metadata.url}`}
+                  className="mybook-image-toolbar-button"
+                />
+              }
+            >
+              <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4" />
+            </DropdownMenuTrigger>
+          }
+        />
+        <TooltipContent>More options</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent bottomSheet={isTouch} align="end" sideOffset={6} className="min-w-44">
         {isTouch && (onCopyBlock || onDuplicate) ? (
           <>
             {onCopyBlock ? (

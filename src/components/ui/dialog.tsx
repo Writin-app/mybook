@@ -7,6 +7,11 @@ import { HugeiconsIcon } from "@hugeicons/react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 export type DialogSize = "sm" | "md" | "lg" | "xl"
 
@@ -43,7 +48,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-[var(--token-overlay-backdrop-overlay-backdrop-2,#0F10144d)] duration-100 supports-backdrop-filter:backdrop-blur-sm data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-[var(--token-overlay-backdrop-overlay-backdrop-2,#0F10144d)] duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
       {...props}
@@ -82,26 +87,33 @@ function DialogContent({
         >
           {children}
           {showCloseButton && (
-            <DialogPrimitive.Close
-              data-slot="dialog-close"
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={cn(
-                    "absolute top-[var(--token-dimension-spacing-16)] right-[var(--token-dimension-spacing-16)]",
-                    closeButtonClassName
-                  )}
-                />
-              }
-            >
-              <HugeiconsIcon
-                aria-hidden="true"
-                icon={Cancel01Icon}
-                strokeWidth={1.75}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <DialogPrimitive.Close
+                    data-slot="dialog-close"
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={cn(
+                          "absolute top-[var(--token-dimension-spacing-16)] right-[var(--token-dimension-spacing-16)]",
+                          closeButtonClassName
+                        )}
+                      />
+                    }
+                  >
+                    <HugeiconsIcon
+                      aria-hidden="true"
+                      icon={Cancel01Icon}
+                      strokeWidth={1.75}
+                    />
+                    <span className="sr-only">Close</span>
+                  </DialogPrimitive.Close>
+                }
               />
-              <span className="sr-only">Close</span>
-            </DialogPrimitive.Close>
+              <TooltipContent>Close</TooltipContent>
+            </Tooltip>
           )}
         </DialogPrimitive.Popup>
       </DialogScrollContext.Provider>

@@ -3,7 +3,7 @@ import { FolderIllustration } from "@/components/ui/folder-illustration"
 import type { FolderSize, FolderStyle, FolderType, FolderVariant } from "@/components/ui/folder-illustration"
 
 const FOLDER_STYLES: FolderStyle[] = ["grey", "yellow", "green", "violet", "blue", "orange", "pink", "red"]
-const FOLDER_SIZES: FolderSize[]   = ["xs", "sm", "md", "lg"]
+const FOLDER_SIZES: FolderSize[]   = ["xs", "sm", "md", "lg", "xxl"]
 
 const meta = {
   title: "Components/FolderIllustration",

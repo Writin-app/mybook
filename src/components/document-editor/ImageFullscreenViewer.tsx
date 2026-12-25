@@ -139,7 +139,7 @@ export function ImageFullscreenViewer({
       role="dialog"
       aria-modal="true"
       aria-label="Image full screen preview"
-      className="fixed inset-0 z-[9999] flex flex-col items-center justify-between bg-black/90 backdrop-blur-md select-none"
+      className="fixed inset-0 z-[9999] flex flex-col items-center justify-between bg-black/90 select-none animate-in fade-in-0 duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -300,7 +300,7 @@ export function ImageFullscreenViewer({
           <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-50">
             <ImageBlockPicker
               isInline
-              className="relative z-50 w-[min(24rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] rounded-[12px] border border-[var(--app-border)] bg-[var(--app-surface)] p-3 text-foreground shadow-[0_16px_40px_rgba(0,0,0,0.5)] outline-none"
+              className="relative z-50 w-[min(24rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] rounded-[var(--token-dimension-radius-12)] border border-[var(--token-colors-border-subtle)] bg-[var(--token-overlay-background-primary)] p-3 text-[var(--token-overlay-foreground-primary)] shadow-[var(--token-shadow-floating-sm)] outline-none"
               title="Replace image"
               submitLabel="Replace"
               initialTab={src && (src.startsWith('http://') || src.startsWith('https://')) ? 'embed' : 'upload'}

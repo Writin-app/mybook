@@ -4,7 +4,7 @@ import { MoreHorizontalSquare01Icon } from "@hugeicons/core-free-icons"
 
 import { cn } from "@/lib/utils"
 
-export type FolderSize = "xs" | "sm" | "md" | "lg"
+export type FolderSize = "xs" | "sm" | "md" | "lg" | "xxl"
 export type FolderStyle = "grey" | "yellow" | "green" | "violet" | "blue" | "orange" | "pink" | "red"
 export type FolderType = "empty" | "filled"
 export type FolderVariant = "subtle" | "strong"
@@ -27,7 +27,7 @@ type SmallFolderPaths = {
   border2: string
 }
 
-const SMALL_FOLDER_PATHS: Record<Exclude<FolderSize, "lg">, SmallFolderPaths> = {
+const SMALL_FOLDER_PATHS: Record<Exclude<FolderSize, "lg" | "xxl">, SmallFolderPaths> = {
   xs: {
     size: 20,
     bg: "M6.83051 2.61108H4.65863C3.18644 2.61108 1.993 3.80549 1.993 5.27768V14.7221C1.993 16.1943 3.18644 17.3887 4.65863 17.3887H15.3235C16.7957 17.3887 17.9891 16.1952 17.9891 14.723V7.71452C17.9891 6.24233 16.7957 5.04888 15.3235 5.04888H11.4766C10.7696 5.04888 10.0916 4.76804 9.59166 4.26813L8.71541 3.39183C8.21549 2.89193 7.53748 2.61108 6.83051 2.61108Z",
@@ -69,7 +69,7 @@ function SmallFolder({
   type,
   variant,
 }: {
-  size: Exclude<FolderSize, "lg">
+  size: Exclude<FolderSize, "lg" | "xxl">
   folderStyle: FolderStyle
   type: FolderType
   variant: FolderVariant
@@ -100,7 +100,7 @@ function SmallFolder({
   )
 }
 
-// ─── Large folder card (lg = 156 × 140px) ─────────────────────────────────────
+// ─── Large folder card (lg = 156 × 140px, xxl = 184 × 168px) ──────────────────
 
 const LARGE_TAB_PATH =
   "M16 35.1865C7.16344 35.1865 3.81321e-06 28.0231 2.61079e-06 19.1865L0 3.8147e-06L156 0V9.70556C156 18.5421 148.837 25.7056 140 25.7056H69.8875C67.7059 25.7056 65.5655 26.3003 63.6966 27.4259L53.667 33.4662C51.7981 34.5918 49.6577 35.1865 47.476 35.1865L16 35.1865Z"
@@ -120,7 +120,13 @@ const LARGE_FILES_PATH_2 =
 const LARGE_FILES_STROKE_2 =
   "M118.882 29.5904L116.676 47.6897C115.999 53.2487 110.889 57.1677 105.344 56.3805L10.5165 42.9174C5.26362 42.1716 1.5075 37.4534 1.9583 32.167L3.40019 15.2584C3.88366 9.58892 8.99371 5.46487 14.6374 6.18943L110.229 18.4619C115.682 19.162 119.548 24.1329 118.882 29.5904Z"
 
+const LARGE_FOLDER_SIZE_CLASSES: Record<"lg" | "xxl", string> = {
+  lg: "h-[140px] w-[156px]",
+  xxl: "h-[168px] w-[184px]",
+}
+
 function LargeFolder({
+  size = "lg",
   folderStyle,
   type,
   variant,
@@ -131,6 +137,7 @@ function LargeFolder({
   style,
   ...props
 }: {
+  size?: "lg" | "xxl"
   folderStyle: FolderStyle
   type: FolderType
   variant: FolderVariant
@@ -156,29 +163,29 @@ function LargeFolder({
   return (
     <div
       data-slot="folder-illustration"
-      data-size="lg"
+      data-size={size}
       data-style={folderStyle}
       data-type={type}
       data-variant={variant}
-      style={{ width: 156, height: 140, ...style }}
+      style={style}
       className={cn(
         "relative flex items-end justify-end overflow-hidden pt-[16px]",
+        LARGE_FOLDER_SIZE_CLASSES[size],
         className
       )}
       {...props}
     >
-      {/* ── File opener - Before vector ── */}
+      {/* ── File opener - Before vector (non-distorted left tab + fluid right shelf) ── */}
       <div
-        className="pointer-events-none absolute left-0 top-0 flex h-[35.187px] w-[156px] items-center justify-center"
+        className="pointer-events-none absolute left-0 top-0 flex h-[35.187px] w-full items-end"
         aria-hidden="true"
       >
-        <div className="-scale-y-100 flex-none">
+        <div className="-scale-y-100 h-[35.187px] w-[70px] shrink-0">
           <svg
-            width={156}
+            width={70}
             height={35.1865}
-            viewBox="0 0 156 35.1865"
+            viewBox="0 0 70 35.1865"
             fill="none"
-            overflow="visible"
             className="block"
             xmlns="http://www.w3.org/2000/svg"
           >
@@ -196,6 +203,13 @@ function LargeFolder({
             />
           </svg>
         </div>
+        <div
+          style={{
+            backgroundColor: inner,
+            borderColor: outline,
+          }}
+          className="-ml-px h-[25.706px] min-w-[16px] flex-1 rounded-tr-[16px] border-t-[1.5px] border-r-[1.5px] border-solid"
+        />
       </div>
 
       {/* ── Occupied ── */}
@@ -252,7 +266,7 @@ function LargeFolder({
           borderColor: outline,
         }}
         className={cn(
-          "relative flex h-full w-[156px] shrink-0 flex-col items-start justify-end",
+          "relative flex h-full w-full shrink-0 flex-col items-start justify-end",
           "border-[1.5px] border-solid",
           "rounded-[var(--token-dimension-radius-16,16px)]",
           "px-[var(--token-dimension-spacing-12,12px)]",
@@ -340,9 +354,10 @@ function FolderIllustration({
   style,
   ...props
 }: FolderIllustrationProps) {
-  if (size === "lg") {
+  if (size === "lg" || size === "xxl") {
     return (
       <LargeFolder
+        size={size}
         folderStyle={folderStyle}
         type={type}
         variant={variant}
