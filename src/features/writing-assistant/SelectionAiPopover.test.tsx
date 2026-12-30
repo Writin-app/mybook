@@ -103,11 +103,13 @@ describe('SelectionAiPopover', () => {
     expect(reviewPopover).toHaveStyle({ position: 'fixed', left: '100px', top: '292px' })
     expect(screen.queryByRole('dialog', { name: 'Writin Assist' })).toBeNull()
 
-    expect(
-      Array.from(ed.view.dom.querySelectorAll('.mybook-ai-suggestion-added'))
-        .map((node) => node.textContent)
-        .join(''),
-    ).toContain('fast')
+    await waitFor(() => {
+      expect(
+        Array.from(ed.view.dom.querySelectorAll('.mybook-ai-suggestion-added'))
+          .map((node) => node.textContent)
+          .join(''),
+      ).toContain('fast')
+    })
     expect(ed.getText()).toBe('The quick brown fox jumps over the lazy dog.')
 
     // Click Accept
