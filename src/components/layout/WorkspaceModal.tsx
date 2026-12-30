@@ -13,7 +13,8 @@ import {
   createCloudWorkspaceAction,
   createLocalWorkspaceAction,
 } from '../../services/workspaceManager'
-import { findDriveRootFolderByName, listExistingDriveVaults, type DriveVaultSummary } from '../../services/googleDrive'
+import { findDriveRootFolderByName, listExistingDriveVaults, selectExistingDriveVault, type DriveVaultSummary } from '../../services/googleDrive'
+import { getGooglePickerConfigError, pickDriveFolder } from '../../services/googlePicker'
 import { useAuthStore } from '../../stores/useAuthStore'
 import { toast } from '../ui/toast'
 
@@ -87,6 +88,20 @@ export function WorkspaceModal({ isOpen, onClose, onWorkspaceCreated, initialTab
       window.clearTimeout(timeout)
     }
   }, [cloudName, isAuthenticated, isOpen, activeTab, cloudMode, normalizedCloudName, shouldCheckCloudName])
+
+  const handlePickDriveVaultFolder = async () => {
+    setErrorMessage(null)
+    try {
+      const picked = await pickDriveFolder()
+      if (!picked) return
+      await selectExistingDriveVault(picked.id, picked.name)
+      setExistingVaults((prev) => (prev.some((v) => v.id === picked.id) ? prev : [{ id: picked.id, name: picked.name }, ...prev]))
+      setSelectedVaultId(picked.id)
+      setSelectedVaultName(picked.name)
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Could not open Google Picker.')
+    }
+  }
 
   const handleOpenExistingVaults = async () => {
     if (!isAuthenticated) return
@@ -348,7 +363,25 @@ export function WorkspaceModal({ isOpen, onClose, onWorkspaceCreated, initialTab
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-2 text-xs text-muted-foreground">No existing vaults found. You can create a new vault above.</p>
+                  <p className="mt-2 text-xs text-muted-foreground">No existing vaults found. You can select one with Google Picker below or create a new vault.</p>
+                )}
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border p-2.5 text-xs text-muted-foreground">
+                  <span>Need to authorize a folder created outside Writin?</span>
+                  <button
+                    type="button"
+                    disabled={Boolean(getGooglePickerConfigError())}
+                    onClick={() => void handlePickDriveVaultFolder()}
+                    className="rounded bg-background px-2.5 py-1 font-semibold text-primary shadow-xs hover:bg-muted disabled:opacity-50"
+                  >
+                    Select with Google Picker
+                  </button>
+                </div>
+                {getGooglePickerConfigError() ? (
+                  <p className="mt-1.5 text-xs text-yellow-700">{getGooglePickerConfigError()}</p>
+                ) : (
+                  <p className="mt-1.5 text-[11px] text-muted-foreground">
+                    Note: Selecting a folder authorizes the folder itself. Pre-existing files inside it that were not created by Writin must be authorized individually via Import in Settings.
+                  </p>
                 )}
               </div>
             )}

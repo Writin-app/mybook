@@ -2,12 +2,54 @@ import crypto from 'node:crypto'
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive'
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
+const FULL_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive'
+const SCOPE_VERSION = 'drive.file.v1'
 const IDENTITY_SCOPES = 'openid email profile'
 const SESSION_COOKIE = 'mybook_session'
 const STATE_COOKIE = 'mybook_oauth_state'
 const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
+const TOKENINFO_ENDPOINT = 'https://oauth2.googleapis.com/tokeninfo'
+const REVOKE_ENDPOINT = 'https://oauth2.googleapis.com/revoke'
 const USERINFO_ENDPOINT = 'https://www.googleapis.com/oauth2/v3/userinfo'
+
+export function parseScopes(scopeString) {
+  return new Set(String(scopeString || '').split(/\s+/).map((s) => s.trim()).filter(Boolean))
+}
+
+export function hasRestrictedDriveScope(scopeString) {
+  return parseScopes(scopeString).has(FULL_DRIVE_SCOPE)
+}
+
+export function hasDriveFileScope(scopeString) {
+  return parseScopes(scopeString).has(DRIVE_SCOPE)
+}
+
+async function resolveVerifiedScopes(accessToken, declaredScope) {
+  if (typeof declaredScope === 'string' && declaredScope.trim()) {
+    return declaredScope.trim()
+  }
+  const response = await fetch(`${TOKENINFO_ENDPOINT}?${new URLSearchParams({ access_token: accessToken })}`)
+  const data = await response.json().catch(() => null)
+  if (!response.ok || typeof data?.scope !== 'string') {
+    throw new Error('Could not verify Google OAuth token scopes.')
+  }
+  return data.scope.trim()
+}
+
+async function revokeGoogleToken(token) {
+  if (!token) return false
+  try {
+    const response = await fetch(REVOKE_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token }),
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}
 
 function createCollaborationToken(email) {
   const secret = requiredEnv('COLLAB_TOKEN_SECRET')
@@ -86,7 +128,10 @@ function cookie(req, name, value, maxAgeSeconds) {
 
 function sessionFromRequest(req) {
   const session = decryptPayload(parseCookies(req)[SESSION_COOKIE])
-  return session?.email && session?.refreshToken ? session : null
+  if (!session?.email || !session?.refreshToken) return null
+  if (session.scopeVersion !== SCOPE_VERSION) return null
+  if (hasRestrictedDriveScope(session.scope) || !hasDriveFileScope(session.scope)) return null
+  return session
 }
 
 function sendJson(res, status, body, headers = {}) {
@@ -139,7 +184,7 @@ async function handleStart(req, res, url) {
     response_type: 'code',
     scope: `${IDENTITY_SCOPES} ${DRIVE_SCOPE}`,
     access_type: 'offline',
-    include_granted_scopes: 'true',
+    include_granted_scopes: 'false',
     prompt: 'consent',
     state,
   })
@@ -174,13 +219,30 @@ async function handleCallback(req, res, url) {
     }
     if (!tokens.access_token) throw new Error('Google did not return an access token.')
 
+    const grantedScope = await resolveVerifiedScopes(tokens.access_token, tokens.scope)
+    if (hasRestrictedDriveScope(grantedScope) || !hasDriveFileScope(grantedScope)) {
+      await revokeGoogleToken(tokens.refresh_token || tokens.access_token)
+      throw new Error('Google returned an unsupported Drive permission scope. Please re-authorize Writin with file-only access.')
+    }
+
     const profile = await getUserInfo(tokens.access_token)
     const email = typeof profile.email === 'string' ? profile.email.toLowerCase() : ''
     if (!email || profile.email_verified === false) throw new Error('Google account email could not be verified.')
 
     redirect(res, `${origin}${stateFromCookie.returnTo || '/home'}`, {
       'Set-Cookie': [
-        cookie(req, SESSION_COOKIE, encryptPayload({ email, refreshToken: tokens.refresh_token, createdAt: Date.now() }), 60 * 60 * 24 * 90),
+        cookie(
+          req,
+          SESSION_COOKIE,
+          encryptPayload({
+            email,
+            refreshToken: tokens.refresh_token,
+            scope: grantedScope,
+            scopeVersion: SCOPE_VERSION,
+            createdAt: Date.now(),
+          }),
+          60 * 60 * 24 * 90,
+        ),
         cookie(req, STATE_COOKIE, '', 0),
       ],
     })
@@ -203,7 +265,17 @@ async function handleToken(req, res) {
       grant_type: 'refresh_token',
     })
     if (!token.access_token || typeof token.expires_in !== 'number') throw new Error('Google did not return an access token.')
-    return sendJson(res, 200, { accessToken: token.access_token, expiresIn: token.expires_in, email: session.email })
+    const grantedScope = await resolveVerifiedScopes(token.access_token, token.scope)
+    if (hasRestrictedDriveScope(grantedScope) || !hasDriveFileScope(grantedScope)) {
+      await revokeGoogleToken(session.refreshToken)
+      return sendJson(res, 401, {
+        error: 'Your Google Drive grant uses an outdated permission scope. Please sign in again to grant file-only access.',
+        code: 'SCOPE_REAUTH_REQUIRED',
+      }, {
+        'Set-Cookie': cookie(req, SESSION_COOKIE, '', 0),
+      })
+    }
+    return sendJson(res, 200, { accessToken: token.access_token, expiresIn: token.expires_in, email: session.email, scope: grantedScope })
   } catch (error) {
     return sendJson(res, 401, { error: error instanceof Error ? error.message : 'Google Drive needs to reconnect.' }, {
       'Set-Cookie': cookie(req, SESSION_COOKIE, '', 0),
@@ -232,6 +304,14 @@ export async function handleRequest(req, res) {
     }
     if (path === '/logout') {
       return sendJson(res, 200, { success: true }, {
+        'Set-Cookie': [cookie(req, SESSION_COOKIE, '', 0), cookie(req, STATE_COOKIE, '', 0)],
+      })
+    }
+    if (path === '/revoke') {
+      if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed.' })
+      const rawSession = decryptPayload(parseCookies(req)[SESSION_COOKIE])
+      const revoked = rawSession?.refreshToken ? await revokeGoogleToken(rawSession.refreshToken) : false
+      return sendJson(res, 200, { success: true, revoked }, {
         'Set-Cookie': [cookie(req, SESSION_COOKIE, '', 0), cookie(req, STATE_COOKIE, '', 0)],
       })
     }

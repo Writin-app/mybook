@@ -57,7 +57,11 @@ Add these values to your local `.env` file:
 ```bash
 VITE_GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
 VITE_GOOGLE_AUTH_MODE=browser
+VITE_GOOGLE_PICKER_API_KEY=your-restricted-browser-api-key
+VITE_GOOGLE_APP_ID=your-google-cloud-project-number
 ```
+
+Enable the **Google Picker API** in **APIs & Services > Library** and restrict `VITE_GOOGLE_PICKER_API_KEY` to your app origins and the Google Picker API. Set `VITE_GOOGLE_APP_ID` to your numeric Google Cloud project number.
 
 To use backend refresh-token auth instead:
 
