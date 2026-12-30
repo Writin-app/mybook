@@ -133,7 +133,7 @@ export function PrivacyPage() {
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm text-foreground">
               <h3 className="font-semibold text-primary">Narrow Permission Scope (<code className="rounded bg-primary/10 px-1 py-0.5 text-xs font-mono">drive.file</code>)</h3>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Writin exclusively requests the narrow <code className="rounded bg-primary/10 px-1 py-0.5 text-xs font-mono">https://www.googleapis.com/auth/drive.file</code> scope. This grants Writin permission <strong>only</strong> to files and folders that Writin itself creates or that you explicitly open with the app. Writin <strong>cannot</strong> see, access, modify, or delete any other documents, photos, or spreadsheets stored in your Google Drive.
+                Writin exclusively requests the narrow <code className="rounded bg-primary/10 px-1 py-0.5 text-xs font-mono">https://www.googleapis.com/auth/drive.file</code> scope. This grants Writin permission <strong>only</strong> to files and folders that Writin itself creates or that you explicitly open with the app via Google Picker. Selecting an existing folder authorizes that folder; any pre-existing files inside it that were not created by Writin must also be explicitly selected by you before Writin can read or sync them. Writin <strong>cannot</strong> see, access, modify, or delete any other documents, photos, or spreadsheets stored in your Google Drive.
               </p>
             </div>
 

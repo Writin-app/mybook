@@ -187,11 +187,11 @@ async function driveFetch(path: string, init: RequestInit = {}) {
     if (!response.ok) {
       const body = await response.json().catch(() => null) as { error?: { message?: string; status?: string } } | null
       const message = body?.error?.message ?? response.statusText
-      if (response.status === 401) return { success: false as const, error: 'Google session expired. Please reconnect.' }
-      if (response.status === 403) return { success: false as const, error: 'Google Drive permission was denied or is unavailable.' }
-      if (response.status === 404) return { success: false as const, error: 'Google Drive folder was not found.' }
-      if (!navigator.onLine) return { success: false as const, error: 'You are offline. Connect to the internet and try again.' }
-      return { success: false as const, error: message || 'Google Drive request failed.' }
+      if (response.status === 401) return { success: false as const, status: 401, error: 'Google session expired. Please reconnect.' }
+      if (response.status === 403) return { success: false as const, status: 403, error: 'Google Drive permission was denied or requires re-authorization.' }
+      if (response.status === 404) return { success: false as const, status: 404, error: 'Google Drive item was not found or is not authorized for Writin.' }
+      if (!navigator.onLine) return { success: false as const, status: 0, error: 'You are offline. Connect to the internet and try again.' }
+      return { success: false as const, status: response.status, error: message || 'Google Drive request failed.' }
     }
 
     return { success: true as const, response }
@@ -1002,6 +1002,8 @@ export async function openDriveFileInBrowser(fileId: string) {
 
 export async function getDriveFileStatus(fileId: string): Promise<{
   exists: boolean
+  trashed?: boolean
+  unauthorized?: boolean
   name?: string
   mimeType?: string
   parents?: string[]
@@ -1020,8 +1022,10 @@ export async function getDriveFileStatus(fileId: string): Promise<{
       modifiedTime?: string
       appProperties?: Record<string, string>
     }
+    const isTrashed = file.trashed === true
     return {
-      exists: Boolean(file.id) && !file.trashed,
+      exists: Boolean(file.id) && !isTrashed,
+      trashed: isTrashed,
       name: file.name,
       mimeType: file.mimeType,
       parents: file.parents,
@@ -1029,7 +1033,15 @@ export async function getDriveFileStatus(fileId: string): Promise<{
       appProperties: file.appProperties,
     }
   }
-  if (result.error.includes('not found')) return { exists: false }
+  if (result.status === 403 || result.status === 404) {
+    return {
+      exists: false,
+      unauthorized: true,
+      error: result.status === 403
+        ? 'Access to this Drive file was denied. Re-select it with Google Picker to authorize access.'
+        : 'This Drive file was not found or is not authorized under drive.file. Re-select it with Google Picker if it still exists.',
+    }
+  }
   return { exists: false, error: result.error }
 }
 
@@ -1713,13 +1725,15 @@ export async function importDriveFilesToLocal(
           )
         : false
       const shouldReadContent = !existing || (!hasLocalIntent && driveModifiedAfterLastSync(driveModifiedTime, existing.lastSyncedAt))
+      let readError: string | null = null
       if (shouldReadContent) {
         try {
           const imported = await readDriveFileAsLocalContent(driveFile, localId)
           content = imported.content
           portableDocumentId = imported.documentId
           portableWritingLanguage = imported.writingLanguage
-        } catch {
+        } catch (err) {
+          readError = err instanceof Error ? err.message : 'Could not read the Drive file.'
           content = ''
         }
       }
@@ -1751,6 +1765,13 @@ export async function importDriveFilesToLocal(
           workspaceType: 'drive' as const,
           type,
           mimeType,
+        } : readError ? {
+          driveFileId: driveFile.id,
+          workspaceType: 'drive' as const,
+          type,
+          mimeType,
+          syncStatus: 'failed' as const,
+          syncError: readError,
         } : {
           name,
           folderId: finalFolderId,
@@ -1867,15 +1888,128 @@ export async function importDriveFilesToLocal(
   const missingFiles = localFiles.filter((file) => !file.isDeleted && file.driveFileId && !seenDriveFileIds.has(file.driveFileId) && !unresolvedSync.has('file', file.id))
   if (missingFiles.length) {
     const now = new Date().toISOString()
-    const missingFileIds = new Set(missingFiles.map((file) => file.id))
-    await db.transaction('rw', db.files, db.syncQueue, async () => {
-      await Promise.all(missingFiles.map((file) => db.files.update(file.id, { isDeleted: true, updatedAt: now })))
-      await db.syncQueue
-        .filter((item) => item.status !== 'completed' && item.entityType === 'file' && missingFileIds.has(item.entityId))
-        .modify({ status: 'completed', errorMessage: 'Deleted in Google Drive.', updatedAt: now })
-    })
+    const confirmedTrashed: MyBookFile[] = []
+    const unauthorizedFiles: Array<{ file: MyBookFile; error: string }> = []
+    for (const missing of missingFiles) {
+      if (!missing.driveFileId) continue
+      const status = await getDriveFileStatus(missing.driveFileId)
+      if (status.exists) {
+        // Picker-authorized or moved file outside the Writin root folder: preserve it locally.
+        continue
+      }
+      if (status.trashed) {
+        confirmedTrashed.push(missing)
+      } else if (status.unauthorized) {
+        unauthorizedFiles.push({
+          file: missing,
+          error: status.error ?? 'Authorization needed: re-select this file in Google Picker to restore sync.',
+        })
+      }
+    }
+    if (confirmedTrashed.length || unauthorizedFiles.length) {
+      const trashedIds = new Set(confirmedTrashed.map((file) => file.id))
+      await db.transaction('rw', db.files, db.syncQueue, async () => {
+        await Promise.all(confirmedTrashed.map((file) => db.files.update(file.id, { isDeleted: true, updatedAt: now })))
+        await Promise.all(unauthorizedFiles.map(({ file, error }) => db.files.update(file.id, {
+          syncStatus: 'failed',
+          syncError: error,
+        })))
+        if (trashedIds.size) {
+          await db.syncQueue
+            .filter((item) => item.status !== 'completed' && item.entityType === 'file' && trashedIds.has(item.entityId))
+            .modify({ status: 'completed', errorMessage: 'Deleted in Google Drive.', updatedAt: now })
+        }
+      })
+    }
   }
   onProgress?.({ loaded: processedFiles, total: totalDiscoveredFiles, percent: 100 })
+}
+
+export async function importPickedDriveFiles(
+  pickedItems: Array<{ id: string; name: string; mimeType: string }>,
+  targetFolderId: string | null = null,
+): Promise<{
+  imported: MyBookFile[]
+  updated: MyBookFile[]
+  failed: Array<{ id: string; name: string; error: string }>
+}> {
+  const imported: MyBookFile[] = []
+  const updated: MyBookFile[] = []
+  const failed: Array<{ id: string; name: string; error: string }> = []
+
+  for (const item of pickedItems) {
+    try {
+      const statusResult = await driveFetch(
+        `/files/${encodeURIComponent(item.id)}?fields=id,name,mimeType,parents,trashed,modifiedTime,appProperties`,
+      )
+      if (!statusResult.success) {
+        failed.push({ id: item.id, name: item.name, error: statusResult.error })
+        continue
+      }
+      const driveFile = await statusResult.response.json() as DriveFile
+      if (!driveFile.id || driveFile.trashed) {
+        failed.push({ id: item.id, name: item.name, error: 'Selected Drive file is trashed or unavailable.' })
+        continue
+      }
+
+      const fileType = inferFileType(driveFile.name, driveFile.mimeType)
+      const localFiles = await db.files.toArray()
+      const existing = localFiles.find((file) => file.driveFileId === driveFile.id)
+      const localId = existing?.id ?? crypto.randomUUID()
+      const parsed = await readDriveFileAsLocalContent(driveFile, localId)
+      const now = new Date().toISOString()
+      const modifiedTime = driveFile.modifiedTime ?? now
+      const cleanName = localFileName(driveFile.name, fileType)
+
+      if (existing) {
+        const nextRecord: Partial<MyBookFile> = {
+          name: cleanName,
+          type: fileType,
+          mimeType: driveFile.mimeType,
+          content: parsed.content,
+          baseContent: parsed.content,
+          isDeleted: false,
+          workspaceType: 'drive',
+          syncStatus: 'backed-up',
+          syncError: null,
+          lastSyncedAt: modifiedTime,
+          updatedAt: modifiedTime,
+        }
+        await db.files.update(existing.id, nextRecord)
+        updated.push({ ...existing, ...nextRecord } as MyBookFile)
+      } else {
+        const created: MyBookFile = {
+          id: localId,
+          driveFileId: driveFile.id,
+          workspaceType: 'drive',
+          name: cleanName,
+          type: fileType,
+          folderId: targetFolderId,
+          content: parsed.content,
+          baseContent: parsed.content,
+          mimeType: driveFile.mimeType,
+          createdAt: now,
+          updatedAt: modifiedTime,
+          lastSyncedAt: modifiedTime,
+          syncStatus: 'backed-up',
+          syncError: null,
+          isDeleted: false,
+          isFavorite: driveFile.appProperties?.isFavorite === 'true',
+          ...(parsed.writingLanguage ? { writingLanguage: parsed.writingLanguage } : {}),
+        }
+        await db.files.add(created)
+        imported.push(created)
+      }
+    } catch (error) {
+      failed.push({
+        id: item.id,
+        name: item.name,
+        error: error instanceof Error ? error.message : 'Could not import the selected Drive file.',
+      })
+    }
+  }
+
+  return { imported, updated, failed }
 }
 
 const refreshDriveFileInFlight = new Map<string, Promise<{ updated: boolean; modifiedTime?: string; error?: string }>>()

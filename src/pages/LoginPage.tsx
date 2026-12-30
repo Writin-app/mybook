@@ -18,6 +18,7 @@ import {
   selectExistingDriveVault,
   setDriveVaultRootName,
 } from '../services/googleDrive'
+import { getGooglePickerConfigError, pickDriveFolder } from '../services/googlePicker'
 import {
   canPickDeviceDirectory,
   initializeLocalWorkspace,
@@ -138,6 +139,23 @@ export function LoginPage() {
       }
     } finally {
       setIsLoadingExistingVaults(false)
+    }
+  }, [])
+
+  const handlePickExistingFolder = useCallback(async () => {
+    setCloudSetupError(null)
+    try {
+      const picked = await pickDriveFolder()
+      if (!picked) return
+      setExistingVaults((prev) => {
+        if (prev.some((v) => v.id === picked.id)) return prev
+        return [{ id: picked.id, name: picked.name }, ...prev]
+      })
+      setVaultChoiceMode('select')
+      setSelectedVaultId(picked.id)
+      setSelectedVaultName(picked.name)
+    } catch (err) {
+      setCloudSetupError(err instanceof Error ? err.message : 'Could not open Google Picker.')
     }
   }, [])
 
@@ -597,25 +615,69 @@ export function LoginPage() {
                   </div>
                 ) : null}
               </div>
+              <div className="rounded-lg border border-dashed border-[var(--app-border)] p-3 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>Folder not listed? Authorize an existing Drive folder with Google Picker.</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handlePickExistingFolder()}
+                    disabled={Boolean(getGooglePickerConfigError())}
+                  >
+                    Select folder in Drive
+                  </Button>
+                </div>
+                {getGooglePickerConfigError() ? (
+                  <p className="mt-1.5 text-yellow-700">{getGooglePickerConfigError()}</p>
+                ) : (
+                  <p className="mt-1.5">
+                    Selecting a folder grants access to the folder itself. Pre-existing files inside it that were not created by Writin must be authorized individually via Import in Settings.
+                  </p>
+                )}
+              </div>
             </fieldset>
           ) : (
-            <div>
-              <label htmlFor="cloud-vault-name" className="block text-sm font-medium text-foreground">
-                Vault name
-              </label>
-              <input
-                id="cloud-vault-name"
-                value={cloudVaultName}
-                onChange={(event) => {
-                  setCloudVaultName(event.target.value)
-                  setCloudSetupError(null)
-                }}
-                aria-invalid={Boolean(vaultNameConflict || vaultNameCheckError)}
-                aria-describedby={vaultNameStatus ? 'cloud-vault-name-status' : undefined}
-                className="mt-2 h-11 w-full rounded-[var(--radius-control)] border border-[var(--app-border)] bg-background px-3 text-base outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
-                placeholder="Writin"
-              />
-              {vaultNameStatus}
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="cloud-vault-name" className="block text-sm font-medium text-foreground">
+                  Vault name
+                </label>
+                <input
+                  id="cloud-vault-name"
+                  value={cloudVaultName}
+                  onChange={(event) => {
+                    setCloudVaultName(event.target.value)
+                    setCloudSetupError(null)
+                  }}
+                  aria-invalid={Boolean(vaultNameConflict || vaultNameCheckError)}
+                  aria-describedby={vaultNameStatus ? 'cloud-vault-name-status' : undefined}
+                  className="mt-2 h-11 w-full rounded-[var(--radius-control)] border border-[var(--app-border)] bg-background px-3 text-base outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
+                  placeholder="Writin"
+                />
+                {vaultNameStatus}
+              </div>
+              <div className="rounded-lg border border-dashed border-[var(--app-border)] p-3 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>Already have a Writin folder in Google Drive?</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handlePickExistingFolder()}
+                    disabled={Boolean(getGooglePickerConfigError())}
+                  >
+                    Select existing folder
+                  </Button>
+                </div>
+                {getGooglePickerConfigError() ? (
+                  <p className="mt-1.5 text-yellow-700">{getGooglePickerConfigError()}</p>
+                ) : (
+                  <p className="mt-1.5">
+                    Selecting an existing folder avoids creating a duplicate. Pre-existing files inside it that were not created by Writin must be authorized individually via Import in Settings.
+                  </p>
+                )}
+              </div>
             </div>
           )}
 

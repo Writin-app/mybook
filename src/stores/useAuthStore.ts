@@ -6,7 +6,40 @@ import { clearAccountDriveCache } from '../database/repositories'
 import { useWorkspaceStore } from './useWorkspaceStore'
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? ''
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive'
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
+const FULL_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive'
+
+export function parseOAuthScopes(scopeString?: string | null): Set<string> {
+  return new Set(String(scopeString ?? '').split(/\s+/).map((s) => s.trim()).filter(Boolean))
+}
+
+export function hasRestrictedDriveScope(scopeString?: string | null): boolean {
+  return parseOAuthScopes(scopeString).has(FULL_DRIVE_SCOPE)
+}
+
+export function hasDriveFileScope(scopeString?: string | null): boolean {
+  return parseOAuthScopes(scopeString).has(DRIVE_SCOPE)
+}
+
+export async function verifyTokenScopeWithGoogle(accessToken: string, declaredScope?: string): Promise<{ valid: boolean; scopes: string[]; error?: string }> {
+  let scopeStr = declaredScope?.trim()
+  if (!scopeStr) {
+    const response = await fetch(`https://oauth2.googleapis.com/oauth2/v3/tokeninfo?${new URLSearchParams({ access_token: accessToken })}`)
+    const data = await response.json().catch(() => null) as { scope?: string } | null
+    if (!response.ok || !data?.scope) {
+      return { valid: false, scopes: [], error: 'Could not verify Google OAuth token scopes.' }
+    }
+    scopeStr = data.scope.trim()
+  }
+  const scopes = [...parseOAuthScopes(scopeStr)]
+  if (hasRestrictedDriveScope(scopeStr)) {
+    return { valid: false, scopes, error: 'Google returned the restricted full Drive scope instead of file-only access. Please re-authorize.' }
+  }
+  if (!hasDriveFileScope(scopeStr)) {
+    return { valid: false, scopes, error: 'Google did not grant the required drive.file permission.' }
+  }
+  return { valid: true, scopes }
+}
 export const isBackendAuthEnabled = import.meta.env.VITE_GOOGLE_AUTH_MODE === 'server'
 const AUTH_API_BASE = (import.meta.env.VITE_AUTH_API_BASE?.trim() || '/api/auth').replace(/\/$/u, '')
 const AUTH_API_EXTENSION = import.meta.env.VITE_AUTH_API_EXTENSION ?? ''
@@ -28,6 +61,7 @@ interface AuthState {
   login: () => Promise<boolean>
   completeLogin: (credential: string, prompt: '' | 'consent' | 'select_account') => Promise<boolean>
   reconnect: () => Promise<boolean>
+  revokeDriveAccess: () => Promise<boolean>
   logout: () => Promise<void>
   clearError: () => void
   getAccessToken: () => Promise<string | null>
@@ -36,6 +70,7 @@ interface AuthState {
 interface TokenResponse {
   access_token?: string
   expires_in?: number
+  scope?: string
   error?: string
   error_description?: string
 }
@@ -113,6 +148,7 @@ async function requestDriveAccessToken(prompt: '' | 'consent' | 'select_account'
       client_id: GOOGLE_CLIENT_ID,
       scope: DRIVE_SCOPE,
       hint: hint || undefined,
+      include_granted_scopes: false,
       callback: (response) => {
         if (response.error) {
           reject(new Error(response.error_description ?? 'Google denied access to Drive.'))
@@ -127,6 +163,13 @@ async function requestDriveAccessToken(prompt: '' | 'consent' | 'select_account'
   const accessToken = tokenResponse.access_token
   const expiresIn = tokenResponse.expires_in
   if (!accessToken || typeof expiresIn !== 'number') throw new Error('Google did not return an access token.')
+  if (tokenResponse.scope) {
+    const scopeCheck = await verifyTokenScopeWithGoogle(accessToken, tokenResponse.scope)
+    if (!scopeCheck.valid) {
+      google.accounts.oauth2.revoke(accessToken, () => undefined)
+      throw new Error(scopeCheck.error ?? 'Google returned an unsupported Drive permission scope.')
+    }
+  }
 
   return {
     accessToken,
@@ -174,6 +217,7 @@ async function completeLoginWithCredential(credential: string, prompt: '' | 'con
       client_id: GOOGLE_CLIENT_ID,
       scope: DRIVE_SCOPE,
       hint: email,
+      include_granted_scopes: false,
       callback: (response) => {
         if (response.error) {
           reject(new Error(response.error_description ?? 'Google denied access to Drive.'))
@@ -188,6 +232,13 @@ async function completeLoginWithCredential(credential: string, prompt: '' | 'con
   const accessToken = tokenResponse.access_token
   const expiresIn = tokenResponse.expires_in
   if (!accessToken || typeof expiresIn !== 'number') throw new Error('Google did not return an access token.')
+  if (tokenResponse.scope) {
+    const scopeCheck = await verifyTokenScopeWithGoogle(accessToken, tokenResponse.scope)
+    if (!scopeCheck.valid) {
+      google.accounts.oauth2.revoke(accessToken, () => undefined)
+      throw new Error(scopeCheck.error ?? 'Google returned an unsupported Drive permission scope.')
+    }
+  }
 
   return {
     email,
@@ -389,6 +440,25 @@ export const useAuthStore = create<AuthState>()(
           })
           return false
         }
+      },
+      revokeDriveAccess: async () => {
+        const accessToken = get().accessToken
+        if (isBackendAuthEnabled) {
+          await fetch(authApiUrl('/revoke'), { method: 'POST', credentials: 'include' }).catch(() => undefined)
+        } else if (accessToken && window.google?.accounts?.oauth2) {
+          await new Promise<void>((resolve) => {
+            window.google?.accounts.oauth2.revoke(accessToken, () => resolve())
+          })
+        }
+        clearExpiryTimer()
+        set({
+          isAuthenticated: false,
+          isLoading: false,
+          error: null,
+          accessToken: null,
+          accessTokenExpiresAt: null,
+        })
+        return true
       },
       logout: async () => {
         const accessToken = get().accessToken

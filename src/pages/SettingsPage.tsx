@@ -9,7 +9,8 @@ import { Badge } from '../components/ui/badge'
 import { Progress } from '../components/ui/progress'
 import { usePwaStore } from '../stores/usePwaStore'
 import { useDriveBootstrap } from '../hooks/useDriveBootstrap'
-import { getDriveFolderStatus, openMyBookFolderInDrive } from '../services/googleDrive'
+import { getDriveFolderStatus, importPickedDriveFiles, openMyBookFolderInDrive } from '../services/googleDrive'
+import { getGooglePickerConfigError, pickDriveFiles } from '../services/googlePicker'
 import { exportLocalWorkspaceBackup, importLocalWorkspaceBackup } from '../services/localBackup'
 import { downloadVaultZip } from '../services/vaultExport'
 import {
@@ -40,7 +41,7 @@ import { toast } from '../components/ui/toast'
 import { LocalAiPreferencesSection } from '../features/writing-assistant/LocalAiPreferencesSection'
 
 export function SettingsPage() {
-  const { email, logout, reconnect } = useAuthStore()
+  const { email, logout, reconnect, revokeDriveAccess } = useAuthStore()
   const { mode: workspaceMode, clearWorkspace, selectGoogleWorkspace, workspaceRevision, bumpWorkspaceRevision } = useWorkspaceStore()
   const { theme, toggleTheme } = useAppStore()
   const navigate = useNavigate()
@@ -278,6 +279,52 @@ export function SettingsPage() {
     }
   }
 
+  const [isImportingFromDrive, setIsImportingFromDrive] = useState(false)
+
+  const handleImportPickedDriveFiles = async () => {
+    setIsImportingFromDrive(true)
+    try {
+      const picked = await pickDriveFiles()
+      if (!picked.length) return
+      const result = await importPickedDriveFiles(picked)
+      const count = result.imported.length + result.updated.length
+      if (count > 0) {
+        toast.add({
+          title: 'Drive files authorized & imported',
+          description: `${result.imported.length} imported, ${result.updated.length} updated.${result.failed.length ? ` ${result.failed.length} failed.` : ''}`,
+          type: result.failed.length ? 'warning' : 'success',
+          priority: 'low',
+        })
+      } else if (result.failed.length) {
+        toast.add({
+          title: 'Could not import selected Drive files',
+          description: result.failed[0]?.error ?? 'Import failed.',
+          type: 'error',
+          priority: 'high',
+        })
+      }
+    } catch (error) {
+      toast.add({
+        title: 'Google Picker unavailable',
+        description: error instanceof Error ? error.message : 'Could not open Google Picker.',
+        type: 'error',
+        priority: 'high',
+      })
+    } finally {
+      setIsImportingFromDrive(false)
+    }
+  }
+
+  const handleRevokeDriveAccess = async () => {
+    await revokeDriveAccess()
+    toast.add({
+      title: 'Google Drive access revoked',
+      description: 'Your local documents remain preserved on this device.',
+      type: 'info',
+      priority: 'low',
+    })
+  }
+
   const connectDriveBackup = () => {
     selectGoogleWorkspace()
     navigate('/login', { replace: false, state: { from: '/settings' } })
@@ -405,6 +452,20 @@ export function SettingsPage() {
           <AppButton variant="secondary" isDisabled={isLocalMode} onPress={() => void reconnect()}>
             Reconnect
           </AppButton>
+          {!isLocalMode ? (
+            <>
+              <AppButton
+                variant="secondary"
+                isDisabled={isImportingFromDrive || Boolean(getGooglePickerConfigError())}
+                onPress={() => void handleImportPickedDriveFiles()}
+              >
+                {isImportingFromDrive ? 'Importing...' : 'Import / Authorize Drive files'}
+              </AppButton>
+              <AppButton variant="secondary" onPress={() => void handleRevokeDriveAccess()}>
+                Revoke Drive access
+              </AppButton>
+            </>
+          ) : null}
           {isLocalMode ? (
             <AppButton variant="primary" onPress={connectDriveBackup}>
               <CloudArrowUpIcon aria-hidden="true" className="size-5" />
@@ -412,10 +473,13 @@ export function SettingsPage() {
             </AppButton>
           ) : null}
         </div>
+        {!isLocalMode && getGooglePickerConfigError() ? (
+          <p className="mt-2 text-xs text-yellow-700">{getGooglePickerConfigError()}</p>
+        ) : null}
         <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {([['Local files', backupStats.total], [isLocalMode ? 'Stored locally' : 'Synced', isLocalMode ? backupStats.total : backupStats.backedUp], ['Syncing', isLocalMode ? 0 : backupStats.pending], ['Sync paused', isLocalMode ? 0 : backupStats.failed]] as const).map(([label, value]) => <div key={label} className="rounded-xl border border-[var(--app-border)] p-3"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 text-2xl font-semibold">{value}</dd></div>)}
         </dl>
-        {!isLocalMode && backupStats.failed > 0 ? <div className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"><p className="font-medium">Sync paused</p>{files.filter((file) => file.syncStatus === 'failed').map((file) => <p key={file.id} className="mt-1 text-muted-foreground">{file.name}: {file.syncError ?? 'Sync failed.'}</p>)}</div> : null}
+        {!isLocalMode && backupStats.failed > 0 ? <div className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">Sync paused</p><AppButton variant="secondary" isDisabled={isImportingFromDrive || Boolean(getGooglePickerConfigError())} onPress={() => void handleImportPickedDriveFiles()}>Authorize in Drive</AppButton></div>{files.filter((file) => file.syncStatus === 'failed').map((file) => <p key={file.id} className="mt-1 text-muted-foreground">{file.name}: {file.syncError ?? 'Sync failed.'}</p>)}</div> : null}
       </section>
       {!isLocalMode && supportsDeviceFolder ? (
         <section aria-labelledby="mirror-heading" className="rounded-2xl bg-muted/70 p-4">

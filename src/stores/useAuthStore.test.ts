@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { authApiUrl, getFriendlyGoogleAuthError, isBackendAuthEnabled, isTokenFresh, useAuthStore } from './useAuthStore'
+import { authApiUrl, getFriendlyGoogleAuthError, hasRestrictedDriveScope, isBackendAuthEnabled, isTokenFresh, useAuthStore, verifyTokenScopeWithGoogle } from './useAuthStore'
 import { clearAccountDriveCache } from '../database/repositories'
 
 vi.mock('../database/repositories', () => ({
@@ -309,6 +309,16 @@ describe('auth helpers', () => {
     await expect(loginPromise).resolves.toBe(true)
     expect(clearAccountDriveCache).toHaveBeenCalledTimes(1)
     expect(useAuthStore.getState().email).toBe('newuser@example.com')
+  })
+
+  it('detects restricted full drive scope and validates drive.file tokens', async () => {
+    expect(hasRestrictedDriveScope('openid email https://www.googleapis.com/auth/drive')).toBe(true)
+    expect(hasRestrictedDriveScope('openid email https://www.googleapis.com/auth/drive.file')).toBe(false)
+
+    await expect(verifyTokenScopeWithGoogle('tok', 'openid https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/drive.file'))
+      .resolves.toMatchObject({ valid: false })
+    await expect(verifyTokenScopeWithGoogle('tok', 'openid https://www.googleapis.com/auth/drive.file'))
+      .resolves.toMatchObject({ valid: true })
   })
 })
 
