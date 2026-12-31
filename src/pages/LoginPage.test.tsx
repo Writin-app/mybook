@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LoginPage } from './LoginPage'
 import { useWorkspaceStore } from '../stores/useWorkspaceStore'
 import { initializeLocalWorkspace, pickLocalWorkspaceDirectory } from '../services/localWorkspace'
-import { findDriveRootFolderByName, listExistingDriveVaults, selectExistingDriveVault } from '../services/googleDrive'
+import { ensureVaultManifest, findDriveRootFolderByName, inspectDriveVaultFolder, listExistingDriveVaults, selectExistingDriveVault } from '../services/googleDrive'
+import { pickDriveFolder } from '../services/googlePicker'
 
 const mockLocalWorkspaceSupport = vi.hoisted(() => ({ canPickDeviceDirectory: false }))
 const pickedDirectory = vi.hoisted(() => ({ handle: { name: 'Writing Vault' } as FileSystemDirectoryHandle, name: 'Writing Vault' }))
@@ -20,11 +21,22 @@ vi.mock('../utils/googleIdentity', async () => {
   }
 })
 
-vi.mock('../services/googleDrive', () => ({
-  findDriveRootFolderByName: vi.fn().mockResolvedValue(null),
-  listExistingDriveVaults: vi.fn().mockResolvedValue([]),
-  selectExistingDriveVault: vi.fn().mockResolvedValue(undefined),
-  setDriveVaultRootName: vi.fn().mockResolvedValue(undefined),
+vi.mock('../services/googleDrive', async () => {
+  const actual = await vi.importActual<typeof import('../services/googleDrive')>('../services/googleDrive')
+  return {
+    ensureVaultManifest: vi.fn().mockResolvedValue({ manifestFileId: 'manifest-1', manifest: { app: 'writin', vaultId: 'v-1', schemaVersion: 1, createdAt: '2026-12-30T00:00:00.000Z' }, created: true }),
+    findDriveRootFolderByName: vi.fn().mockResolvedValue(null),
+    getDriveDiscoveryErrorKind: actual.getDriveDiscoveryErrorKind,
+    inspectDriveVaultFolder: vi.fn().mockResolvedValue({ status: 'verified-manifest', folderId: 'picked-id', folderName: 'Writin', manifestFileId: 'manifest-1', manifest: { app: 'writin', vaultId: 'v-1', schemaVersion: 1, createdAt: '2026-12-30T00:00:00.000Z' } }),
+    listExistingDriveVaults: vi.fn().mockResolvedValue([]),
+    selectExistingDriveVault: vi.fn().mockResolvedValue(undefined),
+    setDriveVaultRootName: vi.fn().mockResolvedValue(undefined),
+  }
+})
+
+vi.mock('../services/googlePicker', () => ({
+  getGooglePickerConfigError: vi.fn().mockReturnValue(null),
+  pickDriveFolder: vi.fn().mockResolvedValue(null),
 }))
 
 vi.mock('../services/localWorkspace', async () => {
@@ -230,5 +242,68 @@ describe('LoginPage local workspace setup', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('A Drive root folder named “Projects” already exists.')
     expect(screen.getByRole('button', { name: 'Create Vault' })).toBeDisabled()
+  })
+
+  it('connects a verified vault via Picker for Account B and asks confirmation for unrecognized folders with cancel safety', async () => {
+    vi.mocked(listExistingDriveVaults).mockResolvedValue([])
+    vi.mocked(pickDriveFolder).mockResolvedValue({
+      id: 'picked-folder-id',
+      name: 'Ordinary Folder',
+      mimeType: 'application/vnd.google-apps.folder',
+    })
+    vi.mocked(inspectDriveVaultFolder).mockResolvedValue({
+      status: 'unrecognized',
+      folderId: 'picked-folder-id',
+      folderName: 'Ordinary Folder',
+    })
+
+    renderLoginPage()
+
+    await waitFor(() => expect(mockInitialize).toHaveBeenCalled())
+    const options = mockInitialize.mock.calls[0]?.[0]
+    const credential = createGoogleCredential({ email: 'accountb@example.com', email_verified: true })
+    options?.callback({ credential, select_by: 'user' })
+
+    expect(await screen.findByText('Select an existing vault')).toBeInTheDocument()
+    expect(screen.getByText('Create a new vault')).toBeInTheDocument()
+    expect(screen.getByText(/No verified Writin vaults were automatically discovered/i)).toBeInTheDocument()
+
+    // Pick unrecognized folder -> prompts for confirmation; Cancel leaves Drive untouched
+    fireEvent.click(screen.getByRole('button', { name: 'Connect an existing vault' }))
+    expect(await screen.findByText(/Initialize “Ordinary Folder” as a Writin vault\?/i)).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0]!)
+    expect(ensureVaultManifest).not.toHaveBeenCalled()
+    expect(selectExistingDriveVault).not.toHaveBeenCalled()
+
+    // Pick again and confirm initialization
+    fireEvent.click(screen.getByRole('button', { name: 'Connect an existing vault' }))
+    expect(await screen.findByText(/Initialize “Ordinary Folder” as a Writin vault\?/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Initialize as Writin vault' }))
+
+    await waitFor(() => expect(ensureVaultManifest).toHaveBeenCalledWith('picked-folder-id'))
+    expect(selectExistingDriveVault).toHaveBeenCalledWith('picked-folder-id', 'Ordinary Folder', 'manifest-1')
+    expect(await screen.findByRole('radio', { name: 'Ordinary Folder' })).toBeChecked()
+  })
+
+  it('shows discovery error with Retry and blocks duplicate vault creation when Drive API fails', async () => {
+    vi.mocked(listExistingDriveVaults)
+      .mockRejectedValueOnce(new Error('Google session expired. Please reconnect.'))
+      .mockResolvedValueOnce([{ id: 'vault-a', name: 'Writin V3' }])
+
+    renderLoginPage()
+
+    await waitFor(() => expect(mockInitialize).toHaveBeenCalled())
+    const options = mockInitialize.mock.calls[0]?.[0]
+    const credential = createGoogleCredential({ email: 'accounta@example.com', email_verified: true })
+    options?.callback({ credential, select_by: 'user' })
+
+    expect(await screen.findByText('Could not load existing Google Drive vaults')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reconnect Google' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open Vault' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText('Writin V3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open Vault' })).toBeEnabled()
   })
 })

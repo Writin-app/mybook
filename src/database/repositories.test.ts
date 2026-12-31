@@ -927,6 +927,7 @@ describe('IndexedDB repositories', () => {
     await db.settings.bulkAdd([
       { key: 'google-drive.mybook-folder-id', value: 'folder-123', updatedAt: now },
       { key: 'google-drive.initial-sync-complete:user@example.com', value: true, updatedAt: now },
+      { key: 'drive-vault.root-name', value: 'Writin V3', updatedAt: now },
       { key: 'local-workspace.details', value: { name: 'My Local' }, updatedAt: now },
     ])
 
@@ -941,6 +942,7 @@ describe('IndexedDB repositories', () => {
     expect(await db.syncQueue.toArray()).toHaveLength(0)
     expect(await db.settings.get('google-drive.mybook-folder-id')).toBeUndefined()
     expect(await db.settings.get('google-drive.initial-sync-complete:user@example.com')).toBeUndefined()
+    expect(await db.settings.get('drive-vault.root-name')).toBeUndefined()
 
     // Local workspace data should be preserved
     expect(await db.files.get('local-file-1')).toBeDefined()

@@ -1153,7 +1153,9 @@ export async function clearAccountDriveCache() {
         await db.folders.bulkDelete(driveFolders.map((folder) => folder.id))
       }
       await db.syncQueue.clear()
-      const driveSettings = await db.settings.filter((setting) => setting.key.startsWith('google-drive.')).toArray()
+      const driveSettings = await db.settings
+        .filter((setting) => setting.key.startsWith('google-drive.') || setting.key === 'drive-vault.root-name')
+        .toArray()
       if (driveSettings.length > 0) {
         await db.settings.bulkDelete(driveSettings.map((setting) => setting.key))
       }

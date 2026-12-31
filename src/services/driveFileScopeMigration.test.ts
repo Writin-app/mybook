@@ -71,7 +71,7 @@ describe('drive.file scope migration & import integrity', () => {
 
   it('imports Picker-selected files (including plain/markdown) preserving original Drive IDs and preventing duplicates', async () => {
     vi.spyOn(globalThis, 'fetch')
-      // First import: metadata + content
+      // First import: metadata + unauthorized external parent (404) + content
       .mockResolvedValueOnce(new Response(JSON.stringify({
         id: 'picked-doc-1',
         name: 'External Note.md',
@@ -80,8 +80,9 @@ describe('drive.file scope migration & import integrity', () => {
         trashed: false,
         modifiedTime: '2026-12-30T10:00:00.000Z',
       }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: 'Not found' } }), { status: 404 }))
       .mockResolvedValueOnce(new Response('# External Content', { status: 200 }))
-      // Second import of same Drive ID: updates instead of duplicating
+      // Second import of same Drive ID: metadata + unauthorized external parent (404) + content
       .mockResolvedValueOnce(new Response(JSON.stringify({
         id: 'picked-doc-1',
         name: 'External Note.md',
@@ -90,6 +91,7 @@ describe('drive.file scope migration & import integrity', () => {
         trashed: false,
         modifiedTime: '2026-12-30T11:00:00.000Z',
       }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: 'Not found' } }), { status: 404 }))
       .mockResolvedValueOnce(new Response('# Updated External Content', { status: 200 }))
 
     const first = await importPickedDriveFiles([{ id: 'picked-doc-1', name: 'External Note.md', mimeType: 'text/markdown' }])
@@ -104,6 +106,66 @@ describe('drive.file scope migration & import integrity', () => {
     const allFiles = await db.files.toArray()
     expect(allFiles).toHaveLength(1)
     expect(allFiles[0]?.driveFileId).toBe('picked-doc-1')
+  })
+
+  it('places Picker-imported files into the matching local subfolder when Drive parent matches', async () => {
+    await db.folders.add({
+      id: 'local-sub-1',
+      driveFolderId: 'drive-sub-1',
+      workspaceType: 'drive',
+      name: 'Projects',
+      parentId: null,
+      createdAt: '2026-12-30T09:00:00.000Z',
+      updatedAt: '2026-12-30T09:00:00.000Z',
+      isDeleted: false,
+    })
+
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        id: 'picked-in-sub',
+        name: 'Sub Note.md',
+        mimeType: 'text/markdown',
+        parents: ['drive-sub-1'],
+        trashed: false,
+        modifiedTime: '2026-12-30T10:00:00.000Z',
+      }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('# Inside Subfolder', { status: 200 }))
+
+    const result = await importPickedDriveFiles([{ id: 'picked-in-sub', name: 'Sub Note.md', mimeType: 'text/markdown' }])
+    expect(result.imported).toHaveLength(1)
+    expect(result.imported[0]?.folderId).toBe('local-sub-1')
+  })
+
+  it('recreates accessible Drive subfolder hierarchy when importing Picker-selected files', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      // 1. Picked file metadata
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        id: 'picked-nested-file',
+        name: 'Nested.md',
+        mimeType: 'text/markdown',
+        parents: ['drive-inner-folder'],
+        trashed: false,
+        modifiedTime: '2026-12-30T10:00:00.000Z',
+      }), { status: 200 }))
+      // 2. Accessible parent folder metadata (child of writin-root-id)
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        id: 'drive-inner-folder',
+        name: 'Inner Notes',
+        mimeType: 'application/vnd.google-apps.folder',
+        parents: ['writin-root-id'],
+        trashed: false,
+      }), { status: 200 }))
+      // 3. Picked file content
+      .mockResolvedValueOnce(new Response('# Nested Content', { status: 200 }))
+
+    const result = await importPickedDriveFiles([{ id: 'picked-nested-file', name: 'Nested.md', mimeType: 'text/markdown' }])
+    expect(result.imported).toHaveLength(1)
+    const folderId = result.imported[0]?.folderId
+    expect(folderId).toBeTruthy()
+    const createdFolder = await db.folders.get(folderId!)
+    expect(createdFolder?.name).toBe('Inner Notes')
+    expect(createdFolder?.driveFolderId).toBe('drive-inner-folder')
+    expect(createdFolder?.parentId).toBeNull()
   })
 
   it('preserves local documents and surfaces clear error when a Drive file is unauthorized (404/403) during folder sync', async () => {

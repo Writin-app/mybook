@@ -11,10 +11,12 @@ import {
   findDriveRootFolderByName,
   importDriveFoldersToLocal,
   importDriveFilesToLocal,
+  inspectDriveVaultFolder,
   listExistingDriveVaults,
   listTrashedMyBookDriveFiles,
   listTrashedMyBookDriveFolders,
   listVisibleFoldersByName,
+  parseAndValidateVaultManifest,
   permanentlyDeleteDriveFile,
   refreshDriveFileToLocal,
   updateDriveFolder,
@@ -151,6 +153,85 @@ describe('googleDrive helpers', () => {
       { id: 'legacy-vault', name: 'Writin' },
     ])
     expect(new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams.get('q')).toContain("'root' in parents")
+  })
+
+  it('propagates typed DriveDiscoveryError on 401, 403, network, and incomplete search failures', async () => {
+    stubDriveFetch(vi.fn().mockResolvedValue({ ok: false, status: 401, json: vi.fn().mockResolvedValue({ error: { message: 'Invalid Credentials' } }) }))
+    await expect(listExistingDriveVaults()).rejects.toMatchObject({ name: 'DriveDiscoveryError', kind: 'auth' })
+
+    stubDriveFetch(vi.fn().mockResolvedValue({ ok: false, status: 403, json: vi.fn().mockResolvedValue({ error: { message: 'Insufficient Permission' } }) }))
+    await expect(listExistingDriveVaults()).rejects.toMatchObject({ name: 'DriveDiscoveryError', kind: 'permission' })
+
+    stubDriveFetch(vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    vi.stubGlobal('navigator', { onLine: false })
+    await expect(listExistingDriveVaults()).rejects.toMatchObject({ name: 'DriveDiscoveryError', kind: 'network' })
+    vi.stubGlobal('navigator', { onLine: true })
+
+    stubDriveFetch(vi.fn().mockResolvedValue({ ok: true, json: vi.fn().mockResolvedValue({ incompleteSearch: true, files: [] }) }))
+    await expect(listExistingDriveVaults()).rejects.toMatchObject({ name: 'DriveDiscoveryError', kind: 'incomplete' })
+  })
+
+  it('validates manifest schema strictly and rejects spoofed or malformed manifests', () => {
+    expect(parseAndValidateVaultManifest('not-json')).toBeNull()
+    expect(parseAndValidateVaultManifest(JSON.stringify({ app: 'other', vaultId: 'v1', schemaVersion: 1, createdAt: '2026-12-30T00:00:00Z' }))).toBeNull()
+    expect(parseAndValidateVaultManifest(JSON.stringify({ app: 'writin', vaultId: '', schemaVersion: 1, createdAt: '2026-12-30T00:00:00Z' }))).toBeNull()
+    expect(parseAndValidateVaultManifest(JSON.stringify({ app: 'writin', vaultId: 'v1', schemaVersion: 99, createdAt: '2026-12-30T00:00:00Z' }))).toBeNull()
+
+    expect(parseAndValidateVaultManifest(JSON.stringify({
+      app: 'writin',
+      vaultId: 'vault-uuid-1',
+      schemaVersion: 1,
+      createdAt: '2026-12-30T10:00:00.000Z',
+    }))).toEqual({
+      app: 'writin',
+      vaultId: 'vault-uuid-1',
+      schemaVersion: 1,
+      createdAt: '2026-12-30T10:00:00.000Z',
+    })
+  })
+
+  it('inspects verified manifest vaults, reconciles duplicate manifests, detects legacy vaults, and leaves unrecognized folders untouched', async () => {
+    // 1. Verified manifest with duplicate from concurrent device -> picks earliest and trashes duplicate
+    const fetchVerified = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ id: 'folder-a', name: 'Writin', mimeType: 'application/vnd.google-apps.folder', trashed: false }) })
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [{ id: 'm-new', name: '.writin-vault.json' }, { id: 'm-old', name: '.writin-vault.json' }] }) })
+      .mockResolvedValueOnce({ ok: true, text: vi.fn().mockResolvedValue(JSON.stringify({ app: 'writin', vaultId: 'v-new', schemaVersion: 1, createdAt: '2026-12-30T12:00:00.000Z' })) })
+      .mockResolvedValueOnce({ ok: true, text: vi.fn().mockResolvedValue(JSON.stringify({ app: 'writin', vaultId: 'v-old', schemaVersion: 1, createdAt: '2026-12-30T10:00:00.000Z' })) })
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ id: 'm-new', trashed: true }) })
+    stubDriveFetch(fetchVerified)
+
+    const verified = await inspectDriveVaultFolder('folder-a', 'Writin')
+    expect(verified).toMatchObject({
+      status: 'verified-manifest',
+      folderId: 'folder-a',
+      manifestFileId: 'm-old',
+      manifest: { app: 'writin', vaultId: 'v-old', schemaVersion: 1 },
+    })
+
+    // 2. Spoofed .writin-vault.json + no legacy structure -> unrecognized (and zero writes)
+    const fetchSpoofed = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ id: 'folder-b', name: 'Random', mimeType: 'application/vnd.google-apps.folder', trashed: false }) })
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [{ id: 'm-bad', name: '.writin-vault.json' }] }) })
+      .mockResolvedValueOnce({ ok: true, text: vi.fn().mockResolvedValue(JSON.stringify({ app: 'not-writin' })) })
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [] }) })
+    stubDriveFetch(fetchSpoofed)
+
+    const unrecognized = await inspectDriveVaultFolder('folder-b', 'Random')
+    expect(unrecognized).toEqual({ status: 'unrecognized', folderId: 'folder-b', folderName: 'Random' })
+    expect(fetchSpoofed.mock.calls.every((call) => !call[1]?.method || call[1].method === 'GET')).toBe(true)
+
+    // 3. Legacy .mybook.md vault without manifest -> legacy-vault
+    const fetchLegacy = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ id: 'folder-c', name: 'Old Client Folder', mimeType: 'application/vnd.google-apps.folder', trashed: false }) })
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [] }) })
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ files: [{ id: 'doc-1', name: 'Note.mybook.md', mimeType: 'text/markdown' }] }) })
+    stubDriveFetch(fetchLegacy)
+
+    await expect(inspectDriveVaultFolder('folder-c', 'Old Client Folder')).resolves.toEqual({
+      status: 'legacy-vault',
+      folderId: 'folder-c',
+      folderName: 'Old Client Folder',
+    })
   })
 
   it('matches root folder names without case or surrounding-space differences', async () => {

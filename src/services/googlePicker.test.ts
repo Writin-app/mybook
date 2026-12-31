@@ -41,6 +41,7 @@ describe('googlePicker service', () => {
     const setAppId = vi.fn()
     const setOAuthToken = vi.fn()
     const setVisible = vi.fn()
+    const setParent = vi.fn()
     let registeredCallback: ((data: Record<string, unknown>) => void) | null = null
 
     window.gapi = {
@@ -58,7 +59,7 @@ describe('googlePicker service', () => {
           setIncludeFolders = vi.fn()
           setSelectFolderEnabled = vi.fn()
           setMimeTypes = vi.fn()
-          setParent = vi.fn()
+          setParent = setParent
           setMode = vi.fn()
         },
         PickerBuilder: class {
@@ -79,6 +80,7 @@ describe('googlePicker service', () => {
     const promise = pickDriveFolder()
     await vi.waitFor(() => expect(setVisible).toHaveBeenCalledWith(true))
 
+    expect(setParent).toHaveBeenCalledWith('root')
     expect(setDeveloperKey).toHaveBeenCalledWith('restricted-browser-key')
     expect(setAppId).toHaveBeenCalledWith('9876543210')
     expect(setOAuthToken).toHaveBeenCalledWith('valid-drive-file-token')
