@@ -13,7 +13,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { authApiUrl, getAuthConfigError, isBackendAuthEnabled, useAuthStore } from '../stores/useAuthStore'
 import {
   type DriveVaultSummary,
+  ensureVaultManifest,
   findDriveRootFolderByName,
+  getDriveDiscoveryErrorKind,
+  inspectDriveVaultFolder,
   listExistingDriveVaults,
   selectExistingDriveVault,
   setDriveVaultRootName,
@@ -44,6 +47,12 @@ export function LoginPage() {
   const [isCreatingCloudWorkspace, setIsCreatingCloudWorkspace] = useState(false)
   const [existingVaults, setExistingVaults] = useState<DriveVaultSummary[]>([])
   const [isLoadingExistingVaults, setIsLoadingExistingVaults] = useState(false)
+  const [vaultDiscoveryError, setVaultDiscoveryError] = useState<{
+    kind: 'auth' | 'permission' | 'network' | 'incomplete' | 'unknown'
+    message: string
+  } | null>(null)
+  const [pendingUnrecognizedFolder, setPendingUnrecognizedFolder] = useState<{ id: string; name: string } | null>(null)
+  const [isInspectingPickedFolder, setIsInspectingPickedFolder] = useState(false)
   const [isCheckingVaultName, setIsCheckingVaultName] = useState(false)
   const [checkedVaultName, setCheckedVaultName] = useState('')
   const [vaultNameConflict, setVaultNameConflict] = useState<string | null>(null)
@@ -62,7 +71,7 @@ export function LoginPage() {
   const [localSetupError, setLocalSetupError] = useState<string | null>(null)
   const [isPickingDirectory, setIsPickingDirectory] = useState(false)
   const [isCreatingLocalWorkspace, setIsCreatingLocalWorkspace] = useState(false)
-  const { clearError, error, isLoading, completeLogin } = useAuthStore()
+  const { clearError, error, isLoading, completeLogin, reconnect } = useAuthStore()
   const { createLocalWorkspace, selectGoogleWorkspace } = useWorkspaceStore()
   const searchParams = new URLSearchParams(location.search)
   const setupAfterBackendLogin = searchParams.get('setup') === 'google'
@@ -72,7 +81,7 @@ export function LoginPage() {
   const queryError = searchParams.get('error')
   const configError = getAuthConfigError()
   const normalizedCloudVaultName = cloudVaultName.trim().toLocaleLowerCase()
-  const shouldCheckCloudVaultName = isCloudSetupOpen && !isLoadingExistingVaults && (existingVaults.length === 0 || vaultChoiceMode === 'create')
+  const shouldCheckCloudVaultName = isCloudSetupOpen && !isLoadingExistingVaults && !vaultDiscoveryError && vaultChoiceMode === 'create'
   const isCloudVaultNameValid = Boolean(normalizedCloudVaultName) &&
     checkedVaultName === normalizedCloudVaultName &&
     !vaultNameConflict &&
@@ -125,6 +134,9 @@ export function LoginPage() {
   const handleGoogleLoginSuccess = useCallback(async () => {
     setIsCloudSetupOpen(true)
     setIsLoadingExistingVaults(true)
+    setVaultDiscoveryError(null)
+    setCloudSetupError(null)
+    setPendingUnrecognizedFolder(null)
     try {
       const vaults = await listExistingDriveVaults()
       setExistingVaults(vaults)
@@ -135,29 +147,79 @@ export function LoginPage() {
         setSelectedVaultName(first.name)
       } else {
         setVaultChoiceMode('create')
+        setSelectedVaultId(null)
         setCloudVaultName('Writin')
       }
+    } catch (err) {
+      const kind = getDriveDiscoveryErrorKind(err)
+      const fallback = kind === 'auth'
+        ? 'Your Google session expired or is unauthorized. Reconnect and retry.'
+        : kind === 'permission'
+          ? 'Google Drive permission was denied. Reconnect to grant Drive access and retry.'
+          : kind === 'network'
+            ? 'Could not reach Google Drive. Check your connection and retry.'
+            : kind === 'incomplete'
+              ? 'Google Drive folder search was incomplete. Please retry.'
+              : 'Could not check your Google Drive for existing vaults. Please retry.'
+      setVaultDiscoveryError({
+        kind,
+        message: err instanceof Error && err.message ? err.message : fallback,
+      })
     } finally {
       setIsLoadingExistingVaults(false)
     }
   }, [])
 
+  const applyConnectedPickedVault = useCallback((id: string, name: string) => {
+    setVaultDiscoveryError(null)
+    setPendingUnrecognizedFolder(null)
+    setExistingVaults((prev) => (prev.some((v) => v.id === id) ? prev : [{ id, name }, ...prev]))
+    setVaultChoiceMode('select')
+    setSelectedVaultId(id)
+    setSelectedVaultName(name)
+  }, [])
+
   const handlePickExistingFolder = useCallback(async () => {
     setCloudSetupError(null)
+    setPendingUnrecognizedFolder(null)
+    setIsInspectingPickedFolder(true)
     try {
       const picked = await pickDriveFolder()
       if (!picked) return
-      setExistingVaults((prev) => {
-        if (prev.some((v) => v.id === picked.id)) return prev
-        return [{ id: picked.id, name: picked.name }, ...prev]
-      })
-      setVaultChoiceMode('select')
-      setSelectedVaultId(picked.id)
-      setSelectedVaultName(picked.name)
+      const inspection = await inspectDriveVaultFolder(picked.id, picked.name)
+      if (inspection.status === 'verified-manifest') {
+        await selectExistingDriveVault(inspection.folderId, inspection.folderName, inspection.manifestFileId)
+        applyConnectedPickedVault(inspection.folderId, inspection.folderName)
+        return
+      }
+      if (inspection.status === 'legacy-vault') {
+        const ensured = await ensureVaultManifest(inspection.folderId).catch(() => null)
+        await selectExistingDriveVault(inspection.folderId, inspection.folderName, ensured?.manifestFileId)
+        applyConnectedPickedVault(inspection.folderId, inspection.folderName)
+        return
+      }
+      setPendingUnrecognizedFolder({ id: inspection.folderId, name: inspection.folderName })
     } catch (err) {
       setCloudSetupError(err instanceof Error ? err.message : 'Could not open Google Picker.')
+    } finally {
+      setIsInspectingPickedFolder(false)
     }
-  }, [])
+  }, [applyConnectedPickedVault])
+
+  const handleConfirmInitializeUnrecognizedFolder = useCallback(async () => {
+    if (!pendingUnrecognizedFolder) return
+    setCloudSetupError(null)
+    setIsInspectingPickedFolder(true)
+    try {
+      const ensured = await ensureVaultManifest(pendingUnrecognizedFolder.id)
+      await selectExistingDriveVault(pendingUnrecognizedFolder.id, pendingUnrecognizedFolder.name, ensured.manifestFileId)
+      applyConnectedPickedVault(pendingUnrecognizedFolder.id, pendingUnrecognizedFolder.name)
+    } catch (err) {
+      setCloudSetupError(err instanceof Error ? err.message : 'Could not initialize the selected folder as a Writin vault.')
+    } finally {
+      setIsInspectingPickedFolder(false)
+    }
+  }, [applyConnectedPickedVault, pendingUnrecognizedFolder])
 
   useEffect(() => {
     if (setupAfterBackendLogin && !isCloudSetupOpen && !isLoadingExistingVaults) {
@@ -295,8 +357,9 @@ export function LoginPage() {
       : isCheckingVaultName
         ? <p id="cloud-vault-name-status" role="status" className="mt-2 text-xs text-muted-foreground">Checking Drive root for this name…</p>
         : null
-  const isSelectingExistingVault = vaultChoiceMode === 'select' && existingVaults.length > 0
-  const isCloudSetupActionDisabled = isCreatingCloudWorkspace || isLoadingExistingVaults ||
+  const isSelectingExistingVault = vaultChoiceMode === 'select'
+  const isCloudSetupActionDisabled = isCreatingCloudWorkspace || isLoadingExistingVaults || isInspectingPickedFolder ||
+    Boolean(vaultDiscoveryError) || Boolean(pendingUnrecognizedFolder) ||
     (isSelectingExistingVault ? !selectedVaultId : !isCloudVaultNameValid)
 
   return (
@@ -514,18 +577,82 @@ export function LoginPage() {
             </div>
             <DialogTitle>Set Up Google Drive Vault</DialogTitle>
             <DialogDescription>
-              {existingVaults.length > 0
-                ? 'Select an existing vault from your Google Drive or create a new one.'
-                : 'Choose the name for your root folder in Google Drive. All documents and spreadsheets will be kept inside this folder.'}
+              Select a verified Writin vault, connect an existing folder with Google Picker, or create a new vault.
             </DialogDescription>
           </DialogHeader>
+
+          {cloudSetupError ? (
+            <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+              {cloudSetupError}
+            </p>
+          ) : null}
+
+          {pendingUnrecognizedFolder ? (
+            <div role="alert" className="space-y-3 rounded-lg border border-yellow-500/40 bg-yellow-500/10 p-4 text-sm">
+              <p className="font-medium text-foreground">Initialize “{pendingUnrecognizedFolder.name}” as a Writin vault?</p>
+              <p className="text-xs leading-5 text-muted-foreground">
+                This folder does not contain a verified Writin vault manifest (or its existing files were created outside this app and are hidden under <code className="rounded bg-muted px-1 font-mono">drive.file</code>). Existing files in Google Drive will not be modified or deleted. Pre-existing files must still be authorized individually via Import in Settings.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isInspectingPickedFolder}
+                  onClick={() => void handleConfirmInitializeUnrecognizedFolder()}
+                >
+                  {isInspectingPickedFolder ? 'Initializing...' : 'Initialize as Writin vault'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isInspectingPickedFolder}
+                  onClick={() => setPendingUnrecognizedFolder(null)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          ) : null}
 
           {isLoadingExistingVaults ? (
             <div className="my-8 flex items-center justify-center gap-3 text-sm text-muted-foreground">
               <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
               <span>Checking your Google Drive for existing vaults...</span>
             </div>
-          ) : existingVaults.length > 0 ? (
+          ) : vaultDiscoveryError ? (
+            <div role="alert" className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm">
+              <p className="font-medium text-destructive">Could not load existing Google Drive vaults</p>
+              <p className="text-muted-foreground">{vaultDiscoveryError.message}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => void handleGoogleLoginSuccess()}>
+                  Retry
+                </Button>
+                {(vaultDiscoveryError.kind === 'auth' || vaultDiscoveryError.kind === 'permission') ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void reconnect().then((ok) => { if (ok) void handleGoogleLoginSuccess() })}
+                  >
+                    Reconnect Google
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handlePickExistingFolder()}
+                  disabled={isInspectingPickedFolder || Boolean(getGooglePickerConfigError())}
+                >
+                  Connect an existing vault
+                </Button>
+              </div>
+              {getGooglePickerConfigError() ? (
+                <p className="text-xs text-yellow-700">{getGooglePickerConfigError()}</p>
+              ) : null}
+            </div>
+          ) : (
             <fieldset className="space-y-3">
               <legend className="text-sm font-medium text-foreground">Vault selection</legend>
               <div
@@ -543,16 +670,16 @@ export function LoginPage() {
                   <div>
                     <span className="block text-sm font-medium text-foreground">Select an existing vault</span>
                     <span className="mt-1 block text-sm leading-6 text-muted-foreground">
-                      Connect to a vault previously created in Google Drive.
+                      Connect to a verified Writin vault or authorize an existing folder with Google Picker.
                     </span>
                   </div>
                 </label>
-                {vaultChoiceMode === 'select' ? (
-                  <div className="mt-3 space-y-2 pl-7">
-                    {existingVaults.map((vault) => (
+                <div className="mt-3 space-y-2 pl-7">
+                  {existingVaults.length > 0 ? (
+                    existingVaults.map((vault) => (
                       <label
                         key={vault.id}
-                        className={`flex cursor-pointer items-center justify-between rounded-md border p-2.5 text-sm transition ${selectedVaultId === vault.id ? 'border-[var(--accent)] bg-muted/60 font-medium' : 'border-[var(--app-border)] hover:bg-muted/30'}`}
+                        className={`flex cursor-pointer items-center justify-between rounded-md border p-2.5 text-sm transition ${selectedVaultId === vault.id && vaultChoiceMode === 'select' ? 'border-[var(--accent)] bg-muted/60 font-medium' : 'border-[var(--app-border)] hover:bg-muted/30'}`}
                       >
                         <span className="flex items-center gap-2">
                           <FolderOpenIcon className="size-4 text-primary shrink-0" />
@@ -562,17 +689,43 @@ export function LoginPage() {
                           type="radio"
                           name="selected-vault"
                           value={vault.id}
-                          checked={selectedVaultId === vault.id}
+                          checked={selectedVaultId === vault.id && vaultChoiceMode === 'select'}
                           onChange={() => {
+                            setVaultChoiceMode('select')
                             setSelectedVaultId(vault.id)
                             setSelectedVaultName(vault.name)
                           }}
                           className="size-4 accent-[var(--accent)]"
                         />
                       </label>
-                    ))}
+                    ))
+                  ) : (
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      No verified Writin vaults were automatically discovered for this account. If you already have a Writin folder from an older session or client, use <strong>Connect an existing vault</strong> below.
+                    </p>
+                  )}
+                  <div className="rounded-lg border border-dashed border-[var(--app-border)] p-3 text-xs text-muted-foreground">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>Have an existing folder in Google Drive?</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handlePickExistingFolder()}
+                        disabled={isInspectingPickedFolder || Boolean(getGooglePickerConfigError())}
+                      >
+                        {isInspectingPickedFolder ? 'Inspecting...' : 'Connect an existing vault'}
+                      </Button>
+                    </div>
+                    {getGooglePickerConfigError() ? (
+                      <p className="mt-1.5 text-yellow-700">{getGooglePickerConfigError()}</p>
+                    ) : (
+                      <p className="mt-1.5">
+                        Selecting a folder authorizes the folder itself. Pre-existing files inside it created outside this app must be authorized individually via Import in Settings.
+                      </p>
+                    )}
                   </div>
-                ) : null}
+                </div>
               </div>
 
               <div
@@ -615,70 +768,7 @@ export function LoginPage() {
                   </div>
                 ) : null}
               </div>
-              <div className="rounded-lg border border-dashed border-[var(--app-border)] p-3 text-xs text-muted-foreground">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>Folder not listed? Authorize an existing Drive folder with Google Picker.</span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void handlePickExistingFolder()}
-                    disabled={Boolean(getGooglePickerConfigError())}
-                  >
-                    Select folder in Drive
-                  </Button>
-                </div>
-                {getGooglePickerConfigError() ? (
-                  <p className="mt-1.5 text-yellow-700">{getGooglePickerConfigError()}</p>
-                ) : (
-                  <p className="mt-1.5">
-                    Selecting a folder grants access to the folder itself. Pre-existing files inside it that were not created by Writin must be authorized individually via Import in Settings.
-                  </p>
-                )}
-              </div>
             </fieldset>
-          ) : (
-            <div className="space-y-3">
-              <div>
-                <label htmlFor="cloud-vault-name" className="block text-sm font-medium text-foreground">
-                  Vault name
-                </label>
-                <input
-                  id="cloud-vault-name"
-                  value={cloudVaultName}
-                  onChange={(event) => {
-                    setCloudVaultName(event.target.value)
-                    setCloudSetupError(null)
-                  }}
-                  aria-invalid={Boolean(vaultNameConflict || vaultNameCheckError)}
-                  aria-describedby={vaultNameStatus ? 'cloud-vault-name-status' : undefined}
-                  className="mt-2 h-11 w-full rounded-[var(--radius-control)] border border-[var(--app-border)] bg-background px-3 text-base outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
-                  placeholder="Writin"
-                />
-                {vaultNameStatus}
-              </div>
-              <div className="rounded-lg border border-dashed border-[var(--app-border)] p-3 text-xs text-muted-foreground">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>Already have a Writin folder in Google Drive?</span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void handlePickExistingFolder()}
-                    disabled={Boolean(getGooglePickerConfigError())}
-                  >
-                    Select existing folder
-                  </Button>
-                </div>
-                {getGooglePickerConfigError() ? (
-                  <p className="mt-1.5 text-yellow-700">{getGooglePickerConfigError()}</p>
-                ) : (
-                  <p className="mt-1.5">
-                    Selecting an existing folder avoids creating a duplicate. Pre-existing files inside it that were not created by Writin must be authorized individually via Import in Settings.
-                  </p>
-                )}
-              </div>
-            </div>
           )}
 
           <DialogFooter>
@@ -695,7 +785,7 @@ export function LoginPage() {
               onClick={() => void startCloudWorkspace()}
               disabled={isCloudSetupActionDisabled}
             >
-              {isCreatingCloudWorkspace ? 'Opening...' : vaultChoiceMode === 'select' && existingVaults.length > 0 ? 'Open Vault' : 'Create Vault'}
+              {isCreatingCloudWorkspace ? 'Opening...' : vaultChoiceMode === 'select' ? 'Open Vault' : 'Create Vault'}
             </Button>
           </DialogFooter>
         </DialogContent>

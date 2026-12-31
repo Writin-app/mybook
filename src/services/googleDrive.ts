@@ -15,6 +15,35 @@ const GOOGLE_SHEET_MIME = 'application/vnd.google-apps.spreadsheet'
 const MYBOOK_MARKDOWN_MIME = 'text/markdown'
 const WRITIN_FOLDER_NAME = 'Writin'
 export const DRIVE_VAULT_NAME_KEY = 'drive-vault.root-name'
+export const VAULT_MANIFEST_FILE_KEY = 'google-drive.vault-manifest-id'
+export const WRITIN_VAULT_MANIFEST_NAME = '.writin-vault.json'
+export const WRITIN_VAULT_MANIFEST_SCHEMA_VERSION = 1
+
+export interface WritinVaultManifest {
+  app: 'writin'
+  vaultId: string
+  schemaVersion: 1
+  createdAt: string
+}
+
+export function parseAndValidateVaultManifest(raw: string): WritinVaultManifest | null {
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown> | null
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    if (parsed.app !== 'writin') return null
+    if (typeof parsed.vaultId !== 'string' || !parsed.vaultId.trim()) return null
+    if (parsed.schemaVersion !== WRITIN_VAULT_MANIFEST_SCHEMA_VERSION) return null
+    if (typeof parsed.createdAt !== 'string' || !parsed.createdAt.trim() || Number.isNaN(Date.parse(parsed.createdAt))) return null
+    return {
+      app: 'writin',
+      vaultId: parsed.vaultId.trim(),
+      schemaVersion: 1,
+      createdAt: parsed.createdAt,
+    }
+  } catch {
+    return null
+  }
+}
 
 export async function getDriveVaultRootName(): Promise<string> {
   const record = await db.settings.get(DRIVE_VAULT_NAME_KEY)
@@ -35,6 +64,25 @@ export interface DriveVaultSummary {
   modifiedTime?: string
 }
 
+export class DriveDiscoveryError extends Error {
+  readonly kind: 'auth' | 'permission' | 'network' | 'incomplete' | 'unknown'
+  constructor(kind: 'auth' | 'permission' | 'network' | 'incomplete' | 'unknown', message: string) {
+    super(message)
+    this.name = 'DriveDiscoveryError'
+    this.kind = kind
+  }
+}
+
+export function getDriveDiscoveryErrorKind(error: unknown): DriveDiscoveryError['kind'] {
+  if (error instanceof DriveDiscoveryError) return error.kind
+  const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase()
+  if (msg.includes('expired') || msg.includes('sign in') || msg.includes('unauthorized')) return 'auth'
+  if (msg.includes('permission') || msg.includes('denied')) return 'permission'
+  if (msg.includes('incomplete')) return 'incomplete'
+  if (msg.includes('offline') || msg.includes('reach google drive') || msg.includes('network')) return 'network'
+  return 'unknown'
+}
+
 function normalizedDriveFolderName(name: string) {
   return name.trim().toLocaleLowerCase()
 }
@@ -53,20 +101,31 @@ async function listDriveRootFolders(): Promise<DriveFolder[]> {
     })
     if (pageToken) params.set('pageToken', pageToken)
     const result = await driveFetch(`/files?${params}`)
-    if (!result.success) throw new Error(result.error)
+    if (!result.success) {
+      if (result.status === 401 || result.error.includes('sign in')) {
+        throw new DriveDiscoveryError('auth', result.error)
+      }
+      if (result.status === 403) {
+        throw new DriveDiscoveryError('permission', result.error)
+      }
+      if (result.status === 0 || result.error.includes('offline') || result.error.includes('reach Google Drive')) {
+        throw new DriveDiscoveryError('network', result.error)
+      }
+      throw new DriveDiscoveryError('unknown', result.error)
+    }
     const data = await result.response.json() as { files?: DriveFolder[]; nextPageToken?: string; incompleteSearch?: boolean }
     if (data.incompleteSearch || !Array.isArray(data.files)) {
-      throw new Error('Drive root folder search was incomplete. Please retry; no folder was created.')
+      throw new DriveDiscoveryError('incomplete', 'Drive root folder search was incomplete. Please retry; no folder was created.')
     }
     for (const folder of data.files) {
       if (!folder?.id || !folder.name || folder.mimeType !== DRIVE_FOLDER_MIME || folder.trashed) {
-        throw new Error('Drive returned incomplete root folder details. Please retry; no folder was created.')
+        throw new DriveDiscoveryError('incomplete', 'Drive returned incomplete root folder details. Please retry; no folder was created.')
       }
       folders.set(folder.id, folder)
     }
     pageToken = data.nextPageToken
     if (pageToken) {
-      if (seenPages.has(pageToken)) throw new Error('Drive root folder search could not finish. Please retry.')
+      if (seenPages.has(pageToken)) throw new DriveDiscoveryError('incomplete', 'Drive root folder search could not finish. Please retry.')
       seenPages.add(pageToken)
     }
   } while (pageToken)
@@ -82,29 +141,207 @@ export async function findDriveRootFolderByName(name: string): Promise<DriveVaul
 }
 
 export async function listExistingDriveVaults(): Promise<DriveVaultSummary[]> {
-  try {
-    const legacyNames = new Set(['writin', 'mybook'])
-    const files = await listDriveRootFolders()
-    const seen = new Set<string>()
-    const vaults: DriveVaultSummary[] = []
-    for (const file of files) {
-      const isAppVault = file.appProperties?.writin_vault === 'true' || file.appProperties?.mybook_vault === 'true'
-      if (!file.id || seen.has(file.id) || file.trashed || (!isAppVault && !legacyNames.has(normalizedDriveFolderName(file.name)))) continue
-      seen.add(file.id)
-      vaults.push({
-        id: file.id,
-        name: file.name,
-      })
+  const legacyNames = new Set(['writin', 'mybook'])
+  const files = await listDriveRootFolders()
+  const seen = new Set<string>()
+  const vaults: DriveVaultSummary[] = []
+  for (const file of files) {
+    const isAppVault = file.appProperties?.writin_vault === 'true' || file.appProperties?.mybook_vault === 'true'
+    if (!file.id || seen.has(file.id) || file.trashed || (!isAppVault && !legacyNames.has(normalizedDriveFolderName(file.name)))) continue
+    seen.add(file.id)
+    vaults.push({
+      id: file.id,
+      name: file.name,
+    })
+  }
+  return vaults
+}
+
+export type DriveVaultInspectionResult =
+  | {
+      status: 'verified-manifest'
+      folderId: string
+      folderName: string
+      manifestFileId: string
+      manifest: WritinVaultManifest
     }
-    return vaults
-  } catch {
-    return []
+  | {
+      status: 'legacy-vault'
+      folderId: string
+      folderName: string
+    }
+  | {
+      status: 'unrecognized'
+      folderId: string
+      folderName: string
+    }
+
+async function resolveCanonicalVaultManifest(folderId: string): Promise<{
+  manifestFileId: string
+  manifest: WritinVaultManifest
+} | null> {
+  const escapedName = WRITIN_VAULT_MANIFEST_NAME.replace(/'/g, "\\'")
+  const query = `'${folderId}' in parents and name='${escapedName}' and trashed=false`
+  const candidates = await driveFetchAllFiles<DriveFile>(query, 'id,name,mimeType,trashed,createdTime,modifiedTime,appProperties')
+  const validEntries: Array<{ file: DriveFile; manifest: WritinVaultManifest }> = []
+
+  for (const candidate of candidates) {
+    if (!candidate.id) continue
+    try {
+      const raw = await getDriveFileContent(candidate.id)
+      const manifest = parseAndValidateVaultManifest(raw)
+      if (manifest) {
+        validEntries.push({ file: candidate, manifest })
+      }
+    } catch {
+      // Ignore unreadable or invalid manifest candidates
+    }
+  }
+
+  if (validEntries.length === 0) return null
+
+  validEntries.sort((a, b) => {
+    const timeDiff = Date.parse(a.manifest.createdAt) - Date.parse(b.manifest.createdAt)
+    if (timeDiff !== 0) return timeDiff
+    return a.file.id.localeCompare(b.file.id)
+  })
+
+  const canonical = validEntries[0]!
+  // Best-effort cleanup of duplicate manifests created concurrently across devices
+  for (const duplicate of validEntries.slice(1)) {
+    void trashDriveFile(duplicate.file.id).catch(() => undefined)
+  }
+
+  return {
+    manifestFileId: canonical.file.id,
+    manifest: canonical.manifest,
   }
 }
 
-export async function selectExistingDriveVault(folderId: string, folderName: string): Promise<void> {
+export async function ensureVaultManifest(folderId: string): Promise<{
+  manifestFileId: string
+  manifest: WritinVaultManifest
+  created: boolean
+}> {
+  const existing = await resolveCanonicalVaultManifest(folderId)
+  if (existing) {
+    await db.settings.put({ key: VAULT_MANIFEST_FILE_KEY, value: existing.manifestFileId, updatedAt: new Date().toISOString() })
+    return { ...existing, created: false }
+  }
+
+  const manifest: WritinVaultManifest = {
+    app: 'writin',
+    vaultId: crypto.randomUUID(),
+    schemaVersion: WRITIN_VAULT_MANIFEST_SCHEMA_VERSION,
+    createdAt: new Date().toISOString(),
+  }
+
+  const accessToken = await useAuthStore.getState().getAccessToken()
+  if (!accessToken) throw new Error('Your Google session expired. Please sign in again.')
+
+  const metadata = {
+    name: WRITIN_VAULT_MANIFEST_NAME,
+    mimeType: 'application/json',
+    parents: [folderId],
+    appProperties: {
+      writin_manifest: 'true',
+      writin_vault_id: manifest.vaultId,
+    },
+  }
+  const boundary = `mybook-${crypto.randomUUID()}`
+  const body =
+    `--${boundary}\r\n` +
+    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+    `${JSON.stringify(metadata)}\r\n` +
+    `--${boundary}\r\n` +
+    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+    `${JSON.stringify(manifest, null, 2)}\r\n` +
+    `--${boundary}--`
+
+  const response = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': `multipart/related; boundary=${boundary}`,
+    },
+    body,
+  })
+  if (!response.ok) {
+    throw new Error('Could not create the Writin vault manifest in Google Drive.')
+  }
+  const createdFile = await response.json() as { id?: string }
+  if (!createdFile.id) throw new Error('Google Drive did not return a manifest file ID.')
+
+  // Cross-device race check: re-resolve and keep the canonical manifest if another device wrote one simultaneously
+  const reconciled = await resolveCanonicalVaultManifest(folderId)
+  if (reconciled) {
+    await db.settings.put({ key: VAULT_MANIFEST_FILE_KEY, value: reconciled.manifestFileId, updatedAt: new Date().toISOString() })
+    return {
+      manifestFileId: reconciled.manifestFileId,
+      manifest: reconciled.manifest,
+      created: reconciled.manifestFileId === createdFile.id,
+    }
+  }
+
+  await db.settings.put({ key: VAULT_MANIFEST_FILE_KEY, value: createdFile.id, updatedAt: new Date().toISOString() })
+  return { manifestFileId: createdFile.id, manifest, created: true }
+}
+
+export async function inspectDriveVaultFolder(folderId: string, folderName: string): Promise<DriveVaultInspectionResult> {
+  const folderResult = await driveFetch(`/files/${encodeURIComponent(folderId)}?fields=id,name,mimeType,trashed,appProperties`)
+  if (!folderResult.success) {
+    throw new Error(folderResult.error)
+  }
+  const folder = await folderResult.response.json() as DriveFolder
+  if (!folder.id || folder.mimeType !== DRIVE_FOLDER_MIME || folder.trashed) {
+    throw new Error('Selected Drive item is not an active folder.')
+  }
+
+  const canonical = await resolveCanonicalVaultManifest(folder.id)
+  if (canonical) {
+    return {
+      status: 'verified-manifest',
+      folderId: folder.id,
+      folderName: folder.name || folderName,
+      manifestFileId: canonical.manifestFileId,
+      manifest: canonical.manifest,
+    }
+  }
+
+  const hasAppProperty = folder.appProperties?.writin_vault === 'true' || folder.appProperties?.mybook_vault === 'true'
+  if (hasAppProperty) {
+    return {
+      status: 'legacy-vault',
+      folderId: folder.id,
+      folderName: folder.name || folderName,
+    }
+  }
+
+  const accessibleFiles = await listChildFiles(folder.id)
+  const hasLegacyWritinFile = accessibleFiles.some((file) =>
+    /\.mybook\.md$/i.test(file.name) || Boolean(file.appProperties?.mybookFolderId),
+  )
+  if (hasLegacyWritinFile) {
+    return {
+      status: 'legacy-vault',
+      folderId: folder.id,
+      folderName: folder.name || folderName,
+    }
+  }
+
+  return {
+    status: 'unrecognized',
+    folderId: folder.id,
+    folderName: folder.name || folderName,
+  }
+}
+
+export async function selectExistingDriveVault(folderId: string, folderName: string, manifestFileId?: string): Promise<void> {
   await db.settings.put({ key: MYBOOK_FOLDER_KEY, value: folderId, updatedAt: new Date().toISOString() })
   await db.settings.put({ key: DRIVE_VAULT_NAME_KEY, value: folderName, updatedAt: new Date().toISOString() })
+  if (manifestFileId) {
+    await db.settings.put({ key: VAULT_MANIFEST_FILE_KEY, value: manifestFileId, updatedAt: new Date().toISOString() })
+  }
 }
 
 // Keep the existing setting key so installed users retain their Drive root ID.
@@ -1294,7 +1531,7 @@ function inferFileType(name: string, mimeType: string) {
 
 function isImportableDriveFile(name: string, mimeType: string, isAttachmentName: (name: string) => boolean) {
   const normalizedMimeType = mimeType.toLowerCase()
-  if (isAttachmentName(name)) return false
+  if (name === WRITIN_VAULT_MANIFEST_NAME || isAttachmentName(name)) return false
   if (
     normalizedMimeType.startsWith('image/') ||
     normalizedMimeType.startsWith('video/') ||
@@ -1953,7 +2190,59 @@ export async function importPickedDriveFiles(
       }
 
       const fileType = inferFileType(driveFile.name, driveFile.mimeType)
-      const localFiles = await db.files.toArray()
+      const [localFiles, localFolders, vaultRootSetting] = await Promise.all([
+        db.files.toArray(),
+        db.folders.toArray(),
+        db.settings.get(MYBOOK_FOLDER_KEY),
+      ])
+      const vaultRootDriveId = typeof vaultRootSetting?.value === 'string' ? vaultRootSetting.value : null
+      const folderByDriveId = new Map(
+        localFolders
+          .filter((folder) => !folder.isDeleted && folder.driveFolderId)
+          .map((folder) => [folder.driveFolderId as string, folder.id]),
+      )
+
+      const resolveLocalParentFolderId = async (
+        parentDriveId: string | undefined,
+        visited: Set<string> = new Set(),
+      ): Promise<string | null> => {
+        if (!parentDriveId || parentDriveId === vaultRootDriveId || visited.has(parentDriveId)) {
+          return null
+        }
+        const existingLocalId = folderByDriveId.get(parentDriveId)
+        if (existingLocalId) return existingLocalId
+
+        visited.add(parentDriveId)
+        const parentRes = await driveFetch(
+          `/files/${encodeURIComponent(parentDriveId)}?fields=id,name,mimeType,parents,trashed`,
+        )
+        if (!parentRes.success) {
+          // Under drive.file, unauthorized ancestor folders return 404; fall back to root safely.
+          return null
+        }
+        const parentMeta = await parentRes.response.json() as DriveFolder
+        if (!parentMeta.id || parentMeta.mimeType !== DRIVE_FOLDER_MIME || parentMeta.trashed) {
+          return null
+        }
+        const grandParentLocalId = await resolveLocalParentFolderId(parentMeta.parents?.[0], visited)
+        const createdFolderId = crypto.randomUUID()
+        const folderNow = new Date().toISOString()
+        await db.folders.add({
+          id: createdFolderId,
+          driveFolderId: parentMeta.id,
+          workspaceType: 'drive',
+          name: parentMeta.name || 'Folder',
+          parentId: grandParentLocalId,
+          createdAt: folderNow,
+          updatedAt: folderNow,
+          isDeleted: false,
+        })
+        folderByDriveId.set(parentMeta.id, createdFolderId)
+        return createdFolderId
+      }
+
+      const matchedParentId = await resolveLocalParentFolderId(driveFile.parents?.[0])
+      const resolvedFolderId = targetFolderId ?? matchedParentId
       const existing = localFiles.find((file) => file.driveFileId === driveFile.id)
       const localId = existing?.id ?? crypto.randomUUID()
       const parsed = await readDriveFileAsLocalContent(driveFile, localId)
@@ -1966,6 +2255,7 @@ export async function importPickedDriveFiles(
           name: cleanName,
           type: fileType,
           mimeType: driveFile.mimeType,
+          folderId: resolvedFolderId ?? existing.folderId,
           content: parsed.content,
           baseContent: parsed.content,
           isDeleted: false,
@@ -1984,7 +2274,7 @@ export async function importPickedDriveFiles(
           workspaceType: 'drive',
           name: cleanName,
           type: fileType,
-          folderId: targetFolderId,
+          folderId: resolvedFolderId,
           content: parsed.content,
           baseContent: parsed.content,
           mimeType: driveFile.mimeType,

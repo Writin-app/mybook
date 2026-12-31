@@ -284,7 +284,9 @@ export function SettingsPage() {
   const handleImportPickedDriveFiles = async () => {
     setIsImportingFromDrive(true)
     try {
-      const picked = await pickDriveFiles()
+      const picked = await pickDriveFiles({
+        parentFolderId: storedFolderId ?? undefined,
+      })
       if (!picked.length) return
       const result = await importPickedDriveFiles(picked)
       const count = result.imported.length + result.updated.length

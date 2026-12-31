@@ -13,7 +13,7 @@ import {
   createCloudWorkspaceAction,
   createLocalWorkspaceAction,
 } from '../../services/workspaceManager'
-import { findDriveRootFolderByName, listExistingDriveVaults, selectExistingDriveVault, type DriveVaultSummary } from '../../services/googleDrive'
+import { ensureVaultManifest, findDriveRootFolderByName, getDriveDiscoveryErrorKind, inspectDriveVaultFolder, listExistingDriveVaults, selectExistingDriveVault, type DriveVaultSummary } from '../../services/googleDrive'
 import { getGooglePickerConfigError, pickDriveFolder } from '../../services/googlePicker'
 import { useAuthStore } from '../../stores/useAuthStore'
 import { toast } from '../ui/toast'
@@ -42,6 +42,9 @@ export function WorkspaceModal({ isOpen, onClose, onWorkspaceCreated, initialTab
   const [selectedVaultId, setSelectedVaultId] = useState<string | null>(null)
   const [selectedVaultName, setSelectedVaultName] = useState('')
   const [isLoadingVaults, setIsLoadingVaults] = useState(false)
+  const [vaultDiscoveryError, setVaultDiscoveryError] = useState<{ kind: string; message: string } | null>(null)
+  const [pendingUnrecognizedFolder, setPendingUnrecognizedFolder] = useState<{ id: string; name: string } | null>(null)
+  const [isInspectingPickedFolder, setIsInspectingPickedFolder] = useState(false)
   const [cloudMirrorDirectory, setCloudMirrorDirectory] = useState<PickedLocalWorkspaceDirectory | null>(null)
   const [shouldMirrorCloud, setShouldMirrorCloud] = useState(false)
   
@@ -91,15 +94,46 @@ export function WorkspaceModal({ isOpen, onClose, onWorkspaceCreated, initialTab
 
   const handlePickDriveVaultFolder = async () => {
     setErrorMessage(null)
+    setPendingUnrecognizedFolder(null)
+    setIsInspectingPickedFolder(true)
     try {
       const picked = await pickDriveFolder()
       if (!picked) return
-      await selectExistingDriveVault(picked.id, picked.name)
-      setExistingVaults((prev) => (prev.some((v) => v.id === picked.id) ? prev : [{ id: picked.id, name: picked.name }, ...prev]))
-      setSelectedVaultId(picked.id)
-      setSelectedVaultName(picked.name)
+      const inspection = await inspectDriveVaultFolder(picked.id, picked.name)
+      if (inspection.status === 'verified-manifest') {
+        await selectExistingDriveVault(inspection.folderId, inspection.folderName, inspection.manifestFileId)
+      } else if (inspection.status === 'legacy-vault') {
+        const ensured = await ensureVaultManifest(inspection.folderId).catch(() => null)
+        await selectExistingDriveVault(inspection.folderId, inspection.folderName, ensured?.manifestFileId)
+      } else {
+        setPendingUnrecognizedFolder({ id: inspection.folderId, name: inspection.folderName })
+        return
+      }
+      setExistingVaults((prev) => (prev.some((v) => v.id === inspection.folderId) ? prev : [{ id: inspection.folderId, name: inspection.folderName }, ...prev]))
+      setSelectedVaultId(inspection.folderId)
+      setSelectedVaultName(inspection.folderName)
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Could not open Google Picker.')
+    } finally {
+      setIsInspectingPickedFolder(false)
+    }
+  }
+
+  const handleConfirmInitializeUnrecognizedFolder = async () => {
+    if (!pendingUnrecognizedFolder) return
+    setErrorMessage(null)
+    setIsInspectingPickedFolder(true)
+    try {
+      const ensured = await ensureVaultManifest(pendingUnrecognizedFolder.id)
+      await selectExistingDriveVault(pendingUnrecognizedFolder.id, pendingUnrecognizedFolder.name, ensured.manifestFileId)
+      setExistingVaults((prev) => (prev.some((v) => v.id === pendingUnrecognizedFolder.id) ? prev : [{ id: pendingUnrecognizedFolder.id, name: pendingUnrecognizedFolder.name }, ...prev]))
+      setSelectedVaultId(pendingUnrecognizedFolder.id)
+      setSelectedVaultName(pendingUnrecognizedFolder.name)
+      setPendingUnrecognizedFolder(null)
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Could not initialize the selected folder as a Writin vault.')
+    } finally {
+      setIsInspectingPickedFolder(false)
     }
   }
 
@@ -107,6 +141,8 @@ export function WorkspaceModal({ isOpen, onClose, onWorkspaceCreated, initialTab
     if (!isAuthenticated) return
     setIsLoadingVaults(true)
     setErrorMessage(null)
+    setVaultDiscoveryError(null)
+    setPendingUnrecognizedFolder(null)
     try {
       const vaults = await listExistingDriveVaults()
       setExistingVaults(vaults)
@@ -114,8 +150,12 @@ export function WorkspaceModal({ isOpen, onClose, onWorkspaceCreated, initialTab
         setSelectedVaultId(vaults[0].id)
         setSelectedVaultName(vaults[0].name)
       }
-    } catch {
-      setErrorMessage('Could not load Google Drive vaults.')
+    } catch (err) {
+      const kind = getDriveDiscoveryErrorKind(err)
+      setVaultDiscoveryError({
+        kind,
+        message: err instanceof Error && err.message ? err.message : 'Could not load Google Drive vaults.',
+      })
     } finally {
       setIsLoadingVaults(false)
     }
@@ -343,6 +383,17 @@ export function WorkspaceModal({ isOpen, onClose, onWorkspaceCreated, initialTab
                     <ArrowPathIcon className="mr-2 size-4 animate-spin" />
                     Scanning Google Drive...
                   </div>
+                ) : vaultDiscoveryError ? (
+                  <div role="alert" className="mt-2 space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs">
+                    <p className="font-medium text-destructive">{vaultDiscoveryError.message}</p>
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenExistingVaults()}
+                      className="rounded bg-background px-2.5 py-1 font-semibold text-foreground shadow-xs hover:bg-muted"
+                    >
+                      Retry
+                    </button>
+                  </div>
                 ) : existingVaults.length > 0 ? (
                   <div className="mt-1.5 max-h-36 space-y-1 overflow-y-auto rounded-lg border border-input p-1">
                     {existingVaults.map((vault) => (
@@ -363,17 +414,45 @@ export function WorkspaceModal({ isOpen, onClose, onWorkspaceCreated, initialTab
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-2 text-xs text-muted-foreground">No existing vaults found. You can select one with Google Picker below or create a new vault.</p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    No verified Writin vaults were automatically discovered under <code className="rounded bg-muted px-1 font-mono text-[11px]">drive.file</code>. Use <strong>Connect an existing vault</strong> below or create a new vault.
+                  </p>
                 )}
+                {pendingUnrecognizedFolder ? (
+                  <div role="alert" className="mt-2 space-y-2 rounded-lg border border-yellow-500/40 bg-yellow-500/10 p-3 text-xs">
+                    <p className="font-medium text-foreground">Initialize “{pendingUnrecognizedFolder.name}” as a Writin vault?</p>
+                    <p className="text-muted-foreground">
+                      This folder has no verified Writin manifest (or its files are hidden under <code className="rounded bg-muted px-1 font-mono">drive.file</code>). Existing files will not be modified or deleted.
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={isInspectingPickedFolder}
+                        onClick={() => void handleConfirmInitializeUnrecognizedFolder()}
+                        className="rounded bg-primary px-2.5 py-1 font-semibold text-primary-foreground disabled:opacity-50"
+                      >
+                        {isInspectingPickedFolder ? 'Initializing...' : 'Initialize as Writin vault'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isInspectingPickedFolder}
+                        onClick={() => setPendingUnrecognizedFolder(null)}
+                        className="rounded border border-border bg-background px-2.5 py-1 font-semibold text-foreground"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border p-2.5 text-xs text-muted-foreground">
-                  <span>Need to authorize a folder created outside Writin?</span>
+                  <span>Have an existing folder in Google Drive?</span>
                   <button
                     type="button"
-                    disabled={Boolean(getGooglePickerConfigError())}
+                    disabled={isInspectingPickedFolder || Boolean(getGooglePickerConfigError())}
                     onClick={() => void handlePickDriveVaultFolder()}
                     className="rounded bg-background px-2.5 py-1 font-semibold text-primary shadow-xs hover:bg-muted disabled:opacity-50"
                   >
-                    Select with Google Picker
+                    {isInspectingPickedFolder ? 'Inspecting...' : 'Connect an existing vault'}
                   </button>
                 </div>
                 {getGooglePickerConfigError() ? (

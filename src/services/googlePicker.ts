@@ -167,21 +167,30 @@ async function openPicker(mode: 'folder' | 'files', options: { title?: string; m
       ? new pickerApi.DocsView(pickerApi.ViewId.FOLDERS)
       : new pickerApi.DocsView(pickerApi.ViewId.DOCS)
 
+    const builder = new pickerApi.PickerBuilder()
     if (mode === 'folder') {
       view.setIncludeFolders(true)
       view.setSelectFolderEnabled(true)
+      view.setParent(options.parentFolderId ?? 'root')
+      builder.addView(view)
     } else {
+      // Tab 1: browse by folder starting from the connected vault (or Drive root)
       view.setIncludeFolders(true)
       view.setSelectFolderEnabled(false)
       view.setMimeTypes(IMPORTABLE_PICKER_MIME_TYPES)
+      if (options.parentFolderId) {
+        view.setParent(options.parentFolderId)
+      }
+      builder.addView(view)
+
+      // Tab 2: flat view across all inner folders for bulk multi-select
+      const flatView = new pickerApi.DocsView(pickerApi.ViewId.DOCS)
+      flatView.setIncludeFolders(false)
+      flatView.setSelectFolderEnabled(false)
+      flatView.setMimeTypes(IMPORTABLE_PICKER_MIME_TYPES)
+      builder.addView(flatView)
     }
 
-    if (options.parentFolderId) {
-      view.setParent(options.parentFolderId)
-    }
-
-    const builder = new pickerApi.PickerBuilder()
-    builder.addView(view)
     builder.setOAuthToken(accessToken)
     builder.setDeveloperKey(apiKey)
     builder.setAppId(appId)
