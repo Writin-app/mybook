@@ -23,8 +23,7 @@ An account-free, local-first browser workspace—using a selected device folder 
 ## Capabilities and Constraints
 - **Account-Free Local-First Editing:** The UI must reflect local editing actions immediately and never wait on Google Drive. Google Drive is a sync/backup layer, not the editing source.
 - **Data Preservation:** Never silently overwrite or delete stored user content; prioritize safe read-transform-validate-write flows and backward compatibility.
-- **Legacy Compatibility:** Existing `MyBook` Drive folders rename to `Writin` in place (preserving folder ID and contents) and `.mybook.md` files remain supported on import.
-- **Open Formats & Known Limitations:** Documents use Tiptap JSON internally and serialize to `.md` (with Writin-specific syntax for advanced blocks). Spreadsheets use Univer Sheets with dedicated XLSX import/export; local-folder/ZIP `.xlsx` writes and combined local-folder + Drive sync remain partial/incomplete per [README.md](README.md).
+- **Open Formats & Known Limitations:** Documents use Tiptap JSON internally and serialize exclusively to `.md` (with Writin-specific syntax for advanced blocks). Spreadsheets use Univer Sheets with dedicated XLSX import/export; local-folder/ZIP `.xlsx` writes and combined local-folder + Drive sync remain partial/incomplete per [README.md](README.md).
 - **Explicitly Unimplemented:** AI summaries, user mentions, and a references/citations workflow are not implemented features.
 
 ## Brand Commitments
@@ -41,7 +40,7 @@ An account-free, local-first browser workspace—using a selected device folder 
 ## Product Principles
 1. **Local-First, Never Cloud-Blocked:** Every editing action saves locally first; network or Drive state never blocks writing.
 2. **User-Owned, Account-Free by Default:** Users can start immediately without an account and keep files in their own device folder or browser vault.
-3. **Data Safety & Backward Compatibility:** User content and legacy `MyBook` data are preserved across updates and migrations.
+3. **Data Safety & Backward Compatibility:** User content and existing saved documents are preserved across updates and migrations.
 4. **Portable Open Formats:** Support standard Markdown, DOCX, XLSX, and full JSON/ZIP backups so users are never trapped.
 5. **Cross-Device & Offline Reliability:** Support desktop, mobile, and PWA workflows with consistent keyboard, touch, and offline behavior.
 
