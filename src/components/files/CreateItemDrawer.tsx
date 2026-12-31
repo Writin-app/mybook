@@ -44,6 +44,7 @@ export function CreateItemDrawer({ folderId, onCreateFolder, onImportDocument }:
         <CreateOption iconSrc="/icons/file.svg" label="New document" onSelect={() => void createFile('document')} />
         {onImportDocument ? <CreateOption iconSrc="/icons/file.svg" label="Import document" onSelect={importDocument} /> : null}
         <CreateOption iconSrc="/icons/sheet.svg" label="New spreadsheet" onSelect={() => void createFile('spreadsheet')} />
+        <CreateOption iconSrc="/icons/file.svg" label="New canvas" onSelect={() => void createFile('canvas')} />
         <CreateOption iconSrc="/icons/folder.svg" label="New folder" onSelect={createFolder} />
       </div>
     </MobileBottomSheet>

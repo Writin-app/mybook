@@ -1,10 +1,11 @@
 import { db } from './db'
 import type { AppSetting, FileType, FileVersionSource, MyBookFile, MyBookFolder, SyncOperation, SyncQueueItem, WorkspaceType } from '../types/files'
-import { backupDocumentToDrive, backupSpreadsheetToDrive, ensureMyBookDriveFolder, ensureVisibleFolderInParent, permanentlyDeleteDriveFile, restoreDriveFile, restoreDriveFolder, syncDriveAttachmentsOnRenameOrMove, trashDriveFile, trashDriveFileAttachments, trashDriveFolder, updateDriveFile, updateDriveFolder } from '../services/googleDrive'
+import { backupCanvasToDrive, backupDocumentToDrive, backupSpreadsheetToDrive, ensureMyBookDriveFolder, ensureVisibleFolderInParent, permanentlyDeleteDriveFile, restoreDriveFile, restoreDriveFolder, syncDriveAttachmentsOnRenameOrMove, trashDriveFile, trashDriveFileAttachments, trashDriveFolder, updateDriveFile, updateDriveFolder } from '../services/googleDrive'
 import { deleteLocalWorkspaceFile, deleteLocalWorkspaceFolder, ensureLocalWorkspaceFolder, getDeviceDirectoryHandle, readLocalWorkspaceFile, syncAttachmentsOnRenameOrMove, writeLocalWorkspaceFile } from '../services/localWorkspace'
 import { isLocalWorkspace, shouldSyncWithDrive } from '../stores/useWorkspaceStore'
 import { devLog } from '../utils/safeLog'
 import { areDocumentContentsEquivalent } from '../utils/documentMerge'
+import { createEmptyCanvasDocument } from '../types/canvas'
 
 export interface RepositoryResult<T = void> {
   success: boolean
@@ -25,7 +26,9 @@ export function appFileName(name: string, type: FileType) {
   const cleaned = cleanName(name)
   const withoutExtension = type === 'spreadsheet'
     ? cleaned.replace(/\.xlsx$/i, '')
-    : cleaned.replace(/\.mybook\.md$/i, '').replace(/\.md$/i, '').replace(/\.docx$/i, '')
+    : type === 'canvas'
+      ? cleaned.replace(/\.canvas\.json$/i, '').replace(/\.json$/i, '')
+      : cleaned.replace(/\.mybook\.md$/i, '').replace(/\.md$/i, '').replace(/\.docx$/i, '')
   return cleanName(withoutExtension) || cleaned
 }
 
@@ -381,7 +384,9 @@ async function syncFileItem(item: SyncQueueItem): Promise<SyncFileOutcome> {
   }
   const result = fileToBackup.type === 'spreadsheet'
     ? await backupSpreadsheetToDrive({ fileId: fileToBackup.id, title: fileToBackup.name, content: fileToBackup.content, folderId: fileToBackup.folderId })
-    : await backupDocumentToDrive({ fileId: fileToBackup.id, title: fileToBackup.name, content: fileToBackup.content, folderId: fileToBackup.folderId })
+    : fileToBackup.type === 'canvas'
+      ? await backupCanvasToDrive({ fileId: fileToBackup.id, title: fileToBackup.name, content: fileToBackup.content, folderId: fileToBackup.folderId })
+      : await backupDocumentToDrive({ fileId: fileToBackup.id, title: fileToBackup.name, content: fileToBackup.content, folderId: fileToBackup.folderId })
   if (!result.success) throw new Error(result.error)
 
   const current = await db.files.get(fileToBackup.id)
@@ -637,8 +642,16 @@ export const fileRepository = {
     try {
       const now = new Date().toISOString()
       if (!(await folderIsInActiveWorkspace(folderId))) return { success: false, error: 'Folder could not be found in this workspace.' }
-      const name = await nextFileName(type === 'document' ? 'Untitled' : 'Untitled Spreadsheet', folderId)
-      const file: MyBookFile = { id: crypto.randomUUID(), driveFileId: null, workspaceType: activeWorkspaceType(), name, type, folderId, content: '', mimeType: type === 'document' ? 'application/x-mybook-document' : 'application/x-mybook-spreadsheet', createdAt: now, updatedAt: now, lastSyncedAt: null, syncStatus: initialSyncStatus(), isDeleted: false }
+      const name = await nextFileName(type === 'document' ? 'Untitled' : type === 'spreadsheet' ? 'Untitled Spreadsheet' : 'Untitled Canvas', folderId)
+      const mimeType = type === 'document'
+        ? 'application/x-mybook-document'
+        : type === 'spreadsheet'
+          ? 'application/x-mybook-spreadsheet'
+          : 'application/x-mybook-canvas'
+      const initialContent = type === 'canvas'
+        ? JSON.stringify(createEmptyCanvasDocument())
+        : ''
+      const file: MyBookFile = { id: crypto.randomUUID(), driveFileId: null, workspaceType: activeWorkspaceType(), name, type, folderId, content: initialContent, mimeType, createdAt: now, updatedAt: now, lastSyncedAt: null, syncStatus: initialSyncStatus(), isDeleted: false }
       await db.files.add(file)
       await persistLocalFile(file)
       await maybeQueueFileSync(file.id, 'create', navigator.onLine ? null : 'Offline. File will sync when you reconnect.')

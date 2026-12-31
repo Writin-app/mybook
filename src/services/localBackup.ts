@@ -79,7 +79,11 @@ function assertBackup(value: unknown): asserts value is MyBookBackup {
 }
 
 function fileMimeType(type: FileType) {
-  return type === 'document' ? 'application/x-mybook-document' : 'application/x-mybook-spreadsheet'
+  return type === 'document'
+    ? 'application/x-mybook-document'
+    : type === 'spreadsheet'
+      ? 'application/x-mybook-spreadsheet'
+      : 'application/x-mybook-canvas'
 }
 
 async function importedRootName(exportedAt: string) {

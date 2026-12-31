@@ -903,7 +903,7 @@ export async function appContentFromStoredFile(
   value: string,
   dirHandle?: FileSystemDirectoryHandle | null
 ): Promise<string> {
-  if (file.type === 'spreadsheet') return value
+  if (file.type === 'spreadsheet' || file.type === 'canvas') return value
   try {
     const parsed = myBookMarkdownToDocument(value)
     if (dirHandle) {
@@ -1366,11 +1366,11 @@ export async function writeLocalWorkspaceFile(
     if (!dir) return
 
     const safeName = sanitizeFileName(file.name)
-    const fileName = file.type === 'spreadsheet' ? `${safeName}.xlsx` : `${safeName}.md`
+    const fileName = file.type === 'spreadsheet' ? `${safeName}.xlsx` : file.type === 'canvas' ? `${safeName}.canvas.json` : `${safeName}.md`
 
     const fileHandle = await dir.getFileHandle(fileName, { create: true })
     const writable = await fileHandle.createWritable()
-    const contentToWrite = file.type === 'spreadsheet' ? file.content : await documentMarkdown(file, dir)
+    const contentToWrite = file.type === 'spreadsheet' || file.type === 'canvas' ? file.content : await documentMarkdown(file, dir)
     await writable.write(contentToWrite)
     await writable.close()
   } catch (error) {
@@ -1394,7 +1394,7 @@ export async function readLocalWorkspaceFile(file: Pick<MyBookFile, 'id' | 'type
     if (!dir) return null
 
     const safeName = sanitizeFileName(file.name)
-    const fileName = file.type === 'spreadsheet' ? `${safeName}.xlsx` : `${safeName}.md`
+    const fileName = file.type === 'spreadsheet' ? `${safeName}.xlsx` : file.type === 'canvas' ? `${safeName}.canvas.json` : `${safeName}.md`
 
     try {
       const fileHandle = await dir.getFileHandle(fileName)
@@ -1403,7 +1403,7 @@ export async function readLocalWorkspaceFile(file: Pick<MyBookFile, 'id' | 'type
     } catch {
       // Try legacy portable filename fallback
       try {
-        const legacyName = file.type === 'spreadsheet' ? `${file.id}.mybook.json` : `${file.id}.mybook.md`
+        const legacyName = file.type === 'spreadsheet' ? `${file.id}.mybook.json` : file.type === 'canvas' ? `${file.id}.canvas.json` : `${file.id}.mybook.md`
         const legacyHandle = await dir.getFileHandle(legacyName)
         const stored = await (await legacyHandle.getFile()).text()
         return await appContentFromStoredFile(file, stored, dir)
@@ -1425,7 +1425,7 @@ export async function deleteLocalWorkspaceFile(file: Pick<MyBookFile, 'id' | 'ty
     if (!dir) return
 
     const safeName = sanitizeFileName(file.name)
-    const fileName = file.type === 'spreadsheet' ? `${safeName}.xlsx` : `${safeName}.md`
+    const fileName = file.type === 'spreadsheet' ? `${safeName}.xlsx` : file.type === 'canvas' ? `${safeName}.canvas.json` : `${safeName}.md`
 
     await Promise.allSettled([
       dir.removeEntry(fileName),

@@ -198,7 +198,7 @@ export function AppLayout() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const importInputRef = useRef<HTMLInputElement>(null)
-  const isEditor = pathname.startsWith('/document/') || pathname.startsWith('/spreadsheet/')
+  const isEditor = pathname.startsWith('/document/') || pathname.startsWith('/spreadsheet/') || pathname.startsWith('/canvas/')
   const favorites = activeFavoriteItems(files, folders)
   const recentFiles = files.filter((file) => !file.isDeleted).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)).slice(0, 5)
   const [searchQuery, setSearchQuery] = useState('')
@@ -379,6 +379,12 @@ export function AppLayout() {
     })
   }
 
+  const handleCreateCanvas = () => {
+    void fileRepository.create('canvas', targetFolderId).then((result) => {
+      if (result.data) navigate(`/canvas/${result.data.id}`)
+    })
+  }
+
   const handleImportDocument = async (selectedFile: File | undefined) => {
     if (!selectedFile) return
     if (!isSupportedDocumentImport(selectedFile)) {
@@ -412,6 +418,16 @@ export function AppLayout() {
         onClick={handleCreateDocument}
       >
         Document
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        leadingIcon={
+          <IconWrapper size="20">
+            <span aria-hidden="true" className="size-4 rounded-[4px] border-2 border-current" />
+          </IconWrapper>
+        }
+        onClick={handleCreateCanvas}
+      >
+        Canvas
       </DropdownMenuItem>
       <DropdownMenuItem
         leadingIcon={
@@ -939,6 +955,7 @@ export function AppLayout() {
             addNewVariant={currentFolder ? 'dropdown' : 'buttons'}
             addNewContent={showAddNew ? createMenuItems : undefined}
             onCreateDocument={handleCreateDocument}
+            onCreateCanvas={handleCreateCanvas}
             onCreateFolder={() => setIsCreatingFolder(true)}
             onImportFile={() => importInputRef.current?.click()}
             className="absolute! inset-x-0 top-0 px-4 py-3 md:px-6 md:py-3"

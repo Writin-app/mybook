@@ -5,6 +5,7 @@ import { AboutPage } from '../pages/AboutPage'
 import { PrivacyPage } from '../pages/PrivacyPage'
 import { TermsPage } from '../pages/TermsPage'
 import { DocumentEditorPage } from '../pages/DocumentEditorPage'
+import { CanvasEditorPage } from '../pages/CanvasEditorPage'
 import { DesignSystemPage } from '../pages/DesignSystemPage'
 import { FolderPage } from '../pages/FolderPage'
 import { FoldersPage } from '../pages/FoldersPage'
@@ -40,6 +41,7 @@ export const router = createBrowserRouter([
           { path: '/search', element: <SearchPage /> },
           { path: '/trash', element: <TrashPage /> },
           { path: '/document/:documentId', element: <DocumentEditorPage /> },
+          { path: '/canvas/:canvasId', element: <CanvasEditorPage /> },
           {
             path: '/spreadsheet/:spreadsheetId',
             lazy: async () => {

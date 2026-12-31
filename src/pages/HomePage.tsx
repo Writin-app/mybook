@@ -246,6 +246,8 @@ export function HomePage({ initialTab = 'recent' }: HomePageProps) {
               strokeWidth={1.75}
               className="size-6 shrink-0 text-muted-foreground"
             />
+          ) : file.type === 'canvas' ? (
+            <span aria-hidden="true" className="size-6 shrink-0 rounded-[5px] border-2 border-muted-foreground" />
           ) : (
             <WritinDocument size="sm" />
           )
@@ -371,6 +373,8 @@ export function HomePage({ initialTab = 'recent' }: HomePageProps) {
                 strokeWidth={1.75}
                 className="size-6 shrink-0 text-muted-foreground"
               />
+            ) : file.type === 'canvas' ? (
+              <span aria-hidden="true" className="size-6 shrink-0 rounded-[5px] border-2 border-muted-foreground" />
             ) : (
               <WritinDocument size="sm" />
             )}

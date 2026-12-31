@@ -97,6 +97,8 @@ export interface AppHeaderProps {
   addNewContent?: ReactNode
   /** Desktop quick-create action: Document ghost button. */
   onCreateDocument?: () => void
+  /** Desktop quick-create action: Canvas ghost button. */
+  onCreateCanvas?: () => void
   /** Desktop quick-create action: Folder ghost button. */
   onCreateFolder?: () => void
   /** Desktop quick-import action: Import file ghost button. */
@@ -218,6 +220,7 @@ export function AppHeader({
   addNewVariant = 'buttons',
   addNewContent,
   onCreateDocument,
+  onCreateCanvas,
   onCreateFolder,
   onImportFile,
   trailingActionsSlot,
@@ -578,6 +581,17 @@ export function AppHeader({
                         }
                       >
                         Document
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={onCreateCanvas}
+                        leadingIcon={
+                          <span aria-hidden="true" className="size-4 rounded-[4px] border-2 border-current" />
+                        }
+                      >
+                        Canvas
                       </Button>
                       <Button
                         type="button"
