@@ -26,6 +26,8 @@ export function FileCard({
         <span className="flex size-9 shrink-0 items-center justify-center text-foreground">
           {type === 'spreadsheet' ? (
             <img src="/icons/sheet.svg" alt="" aria-hidden="true" className="size-6" />
+          ) : type === 'canvas' ? (
+            <span aria-hidden="true" className="size-6 rounded-[5px] border-2 border-current" />
           ) : (
             <WritinDocument size="sm" />
           )}

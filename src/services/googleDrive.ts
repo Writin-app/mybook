@@ -826,6 +826,45 @@ async function runSingleFileBackup(fileId: string, task: () => Promise<DriveSetu
   return next
 }
 
+function safeCanvasName(name: string) {
+  return `${name.replace(/\.canvas\.json$/i, '').replace(/\.json$/i, '').trim() || 'Untitled Canvas'}.canvas.json`
+}
+
+async function uploadCanvasFile(title: string, content: string, parentId: string, fileId?: string | null, appProperties?: Record<string, string>) {
+  const accessToken = await useAuthStore.getState().getAccessToken()
+  if (!accessToken) throw new Error('Your Google session expired. Please sign in again.')
+  const metadata: Record<string, unknown> = {
+    name: safeCanvasName(title),
+    ...(fileId ? {} : { parents: [parentId] }),
+    mimeType: 'application/x-mybook-canvas',
+    ...(appProperties ? { appProperties } : {}),
+  }
+  const boundary = 'writin-canvas-boundary'
+  const method = fileId ? 'PATCH' : 'POST'
+  const query = new URLSearchParams({ uploadType: 'multipart', fields: 'id,name,webViewLink,modifiedTime,appProperties' })
+  if (fileId) {
+    const moveParams = await parentMoveParams(fileId, parentId, accessToken)
+    moveParams.forEach((value, key) => query.set(key, value))
+  }
+  const endpoint = fileId
+    ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?${query.toString()}`
+    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink,modifiedTime,appProperties'
+  const response = await fetch(endpoint, {
+    method,
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: new Blob([
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
+      `--${boundary}\r\nContent-Type: application/x-mybook-canvas; charset=UTF-8\r\n\r\n${content}\r\n`,
+      `--${boundary}--`,
+    ], { type: `multipart/related; boundary=${boundary}` }),
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { error?: { message?: string } } | null
+    throw new Error(body?.error?.message ?? 'Could not upload the canvas to Google Drive.')
+  }
+  return await response.json() as { id: string; name: string; webViewLink?: string; modifiedTime?: string }
+}
+
 function safeMarkdownName(name: string) {
   return `${name.replace(/\.mybook\.md$/i, '').replace(/\.md$/i, '').trim() || 'Untitled'}.md`
 }
@@ -1132,6 +1171,57 @@ export async function backupDocumentToDrive(input: {
       return { success: true, folderId: driveParentId, folderName: WRITIN_FOLDER_NAME, created: !(latest?.driveFileId ?? file.driveFileId), modifiedTime: result.modifiedTime }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not back up the document to Google Drive.'
+      await db.files.update(file.id, { syncStatus: 'failed', syncError: message })
+      return { success: false, error: message }
+    }
+  })
+}
+
+export async function backupCanvasToDrive(input: {
+  fileId: string
+  title: string
+  content: string
+  folderId: string | null
+}): Promise<DriveSetupResult> {
+  return runSingleFileBackup(input.fileId, async () => {
+    const file = await db.files.get(input.fileId)
+    if (!file) return { success: false, error: 'Canvas could not be found.' }
+    const driveBootstrap = await ensureMyBookDriveFolder()
+    if (!driveBootstrap.success) return { success: false, error: driveBootstrap.error }
+    const parentFolder = input.folderId ? await db.folders.get(input.folderId) : null
+    const driveParentId = parentFolder?.driveFolderId ?? driveBootstrap.folderId
+    try {
+      await db.files.update(file.id, { workspaceType: 'drive', syncStatus: 'backing-up', syncError: null })
+      const latest = await db.files.get(input.fileId)
+      const content = latest?.content ?? input.content
+      const title = latest?.name ?? input.title
+      const isFavorite = latest?.isFavorite ?? file.isFavorite
+      const result = await retryWithBackoff(() => uploadCanvasFile(title, content, driveParentId, latest?.driveFileId ?? file.driveFileId, {
+        isFavorite: isFavorite ? 'true' : 'false',
+      }))
+      const current = await db.files.get(file.id)
+      const changedDuringUpload = !current || current.content !== content || current.name !== title || current.folderId !== (latest?.folderId ?? file.folderId) || current.isDeleted
+      const syncedAt = result.modifiedTime ?? latest?.lastSyncedAt ?? file.lastSyncedAt ?? new Date().toISOString()
+      await db.files.update(file.id, changedDuringUpload ? {
+        driveFileId: result.id,
+        workspaceType: 'drive',
+        mimeType: 'application/x-mybook-canvas',
+        syncStatus: current?.syncStatus === 'failed' ? 'failed' : 'pending',
+        baseContent: content,
+        lastSyncedAt: syncedAt,
+        favoriteSyncedAt: syncedAt,
+      } : {
+        driveFileId: result.id,
+        workspaceType: 'drive',
+        mimeType: 'application/x-mybook-canvas',
+        syncStatus: 'backed-up',
+        baseContent: content,
+        lastSyncedAt: syncedAt,
+        favoriteSyncedAt: syncedAt,
+      })
+      return { success: true, folderId: driveParentId, folderName: WRITIN_FOLDER_NAME, created: !(latest?.driveFileId ?? file.driveFileId), modifiedTime: result.modifiedTime }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not back up the canvas to Google Drive.'
       await db.files.update(file.id, { syncStatus: 'failed', syncError: message })
       return { success: false, error: message }
     }
@@ -1526,6 +1616,7 @@ export async function importDriveFoldersToLocal(
 
 function inferFileType(name: string, mimeType: string) {
   if (mimeType === GOOGLE_SHEET_MIME || mimeType.includes('spreadsheet') || /\.xlsx$/i.test(name)) return 'spreadsheet' as const
+  if (mimeType === 'application/x-mybook-canvas' || /\.canvas\.json$/i.test(name)) return 'canvas' as const
   return 'document' as const
 }
 
@@ -1548,10 +1639,12 @@ function isImportableDriveFile(name: string, mimeType: string, isAttachmentName:
   return true
 }
 
-function localFileName(name: string, type: 'document' | 'spreadsheet') {
+function localFileName(name: string, type: 'document' | 'spreadsheet' | 'canvas') {
   return type === 'spreadsheet'
     ? name.replace(/\.xlsx$/i, '')
-    : name.replace(/\.mybook\.md$/i, '').replace(/\.md$/i, '').replace(/\.docx$/i, '')
+    : type === 'canvas'
+      ? name.replace(/\.canvas\.json$/i, '').replace(/\.json$/i, '')
+      : name.replace(/\.mybook\.md$/i, '').replace(/\.md$/i, '').replace(/\.docx$/i, '')
 }
 
 function preferLocalFileMatch<T extends { driveFileId: string | null; syncStatus: string; lastSyncedAt: string | null; updatedAt: string }>(current: T | undefined, candidate: T) {
@@ -1823,6 +1916,9 @@ async function hydrateDriveAttachments(
 }
 
 async function readDriveFileAsLocalContent(file: DriveFile, localFileId: string) {
+  if (/\.canvas\.json$/i.test(file.name) || file.mimeType === 'application/x-mybook-canvas') {
+    return { content: await getDriveFileContent(file.id) }
+  }
   if (file.mimeType === MYBOOK_MARKDOWN_MIME || /\.md$/i.test(file.name)) {
     const { parseMyBookMarkdown } = await import('../utils/mybookMarkdown')
     const parsed = parseMyBookMarkdown(await getDriveFileContent(file.id))

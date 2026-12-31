@@ -1,11 +1,11 @@
 import type { FolderStyle, FolderVariant } from '../components/ui/folder-illustration'
 
-export type FileType = 'document' | 'spreadsheet'
+export type FileType = 'document' | 'spreadsheet' | 'canvas'
 export type WorkspaceType = 'local' | 'drive'
 export type SyncStatus = 'local' | 'pending' | 'backing-up' | 'backed-up' | 'failed' | 'offline'
 export type EditorSaveStatus = 'editing' | 'saving-locally' | 'saved-locally' | SyncStatus
 export type FileSort = 'recent' | 'name-asc' | 'name-desc' | 'type' | 'oldest'
-export type FileFilter = 'all' | 'document' | 'spreadsheet'
+export type FileFilter = 'all' | 'document' | 'spreadsheet' | 'canvas'
 
 export interface MyBookFile {
   id: string
